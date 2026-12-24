@@ -1,6 +1,7 @@
 import type { ImageMetadata } from 'astro';
 import golerCover from '../assets/goler-shots/card.png';
 import pngCover from '../assets/png-report/card.png';
+import duebookCover from '../assets/duebook/card.png';
 
 // Each project gets a card on the home page and its own page at /work/<slug>.
 // Add a new project here and create src/pages/work/<slug>.astro.
@@ -47,5 +48,18 @@ export const projects: Project[] = [
     coverAlt: 'Redesigned report cover with a map of crime hot spots, and the 2.3% spread',
     accent: '#FFD200',
     accentInk: '#161616',
+  },
+  {
+    slug: 'duebook',
+    title: 'Duebook',
+    summary:
+      'Self-initiated concept: a web tool that shows which unpaid invoices to chase today, why they are stuck, and has an email ready to check.',
+    role: 'Product Designer',
+    platforms: 'Web · Self-initiated concept',
+    year: '2026',
+    cover: duebookCover,
+    coverAlt: 'Duebook: a smiling client with an empty wallet says “We’ll pay it by Friday!” next to an invoice 64 days overdue',
+    accent: '#1A6DE6',
+    accentInk: '#FFFFFF',
   },
 ];

@@ -1,0 +1,543 @@
+---
+// Duebook case study. Follows the "Case study" page of the Figma file "Dashboard-Finance":
+// same modules, same order, same band colors and the same text.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../../layouts/Base.astro';
+import { profile } from '../../data/profile';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/duebook/*.png', { eager: true });
+const img = (name: string) => {
+  const f = files[`../../assets/duebook/${name}.png`];
+  if (!f) throw new Error(`Missing image: ${name}.png`);
+  return f.default;
+};
+
+type Pair = [string, string];
+
+const people: Pair[] = [
+  ['AR specialist', 'Works through open invoices every day and needs to know where to start.'],
+  ['Billing manager', 'Sends the invoices and hears the reasons why they are not paid.'],
+  ['Founder or office manager', 'Does this between other tasks and needs the next step to be obvious.'],
+];
+
+const excuses: Pair[] = [
+  ['“We will pay it by 11 December.”', 'Promised a date'],
+  ['“It is still being approved.”', 'Being approved'],
+  ['“There is no order number on it.”', 'Invoice needs a fix'],
+  ['“We don’t agree with this amount.”', 'Disputed'],
+  ['No answer at all', 'No reply'],
+];
+
+const rules: { title: string; rows: Pair[]; note: string; chosen?: boolean }[] = [
+  {
+    title: 'Largest amount first',
+    rows: [['Halden Energy', '€24,800'], ['Alder Shipping', '€18,400'], ['Brightwater Clinics', '€12,300']],
+    note: 'Halden comes first, but it disputes the amount. A reminder now would make things worse.',
+  },
+  {
+    title: 'Longest overdue first',
+    rows: [['Halden Energy', '105 days'], ['Pell & Sons', '78 days'], ['Alder Shipping', '64 days']],
+    note: 'Halden is first again. Pell & Sons is second, although it is paying in agreed parts.',
+  },
+  {
+    title: 'Our move, and it is due today',
+    rows: [['Alder Shipping', 'Promise missed'], ['Kestrel Foods', 'Invoice needs a fix'], ['Brightwater Clinics', 'New contact']],
+    note: 'Each of the three can move forward today. Amount and days overdue only set the order.',
+    chosen: true,
+  },
+];
+
+// Markers on the overview screen, in % of the image (from the Figma frame).
+const pins = [
+  { x: 34.3, y: 10.5 },
+  { x: 1.8, y: 22.3 },
+  { x: 36.3, y: 20.9 },
+  { x: 63.5, y: 24.2 },
+  { x: 97.5, y: 30 },
+  { x: 1.1, y: 61.6 },
+];
+const layoutNotes: Pair[] = [
+  ['Today comes before the totals', 'The three invoices are what you work through now, so they take the main place. The total moves to the side.'],
+  ['Amount and delay share the left edge', 'Both sit in one column, so you compare the invoices by running your eye down it.'],
+  ['The reason sits next to the amount', 'You see what blocks the payment before opening the invoice. The button already names the right action.'],
+  ['Only one button is filled', 'Every invoice has an action, but the first one stands out. It shows where to start.'],
+  ['Red is time, blue is action', 'Darker red means a longer delay. Blue marks what you can press or edit.'],
+  ['Everything else has a date', 'The other eight invoices are grouped by day, with a total for each. The cards are smaller, so today stays first.'],
+];
+
+const scale = [
+  { range: '1–30', text: 'days late, 5 invoices', bg: '#f0919f', ink: '#14202e' },
+  { range: '31–60', text: 'days late, 3 invoices', bg: '#d94f69', ink: '#ffffff' },
+  { range: '61–90', text: 'days late, 2 invoices', bg: '#a8234a', ink: '#ffffff' },
+  { range: '90+', text: 'days late, 1 invoice', bg: '#5e0f2b', ink: '#ffffff' },
+];
+
+type Module = { tone: string; title: string; lead: string; shot: string; alt: string; notes: Pair[] };
+
+const screens: Module[] = [
+  {
+    tone: 'blue',
+    title: 'The list is sorted by what happens next',
+    lead: 'Select a few invoices and prepare the drafts together.',
+    shot: 'list',
+    alt: 'Invoice list with three invoices selected and a button to prepare three drafts',
+    notes: [
+      ['Next step sets the order', 'Today’s work is always on top. Amounts still line up in one column, so they are easy to compare.'],
+      ['Actions appear above the rows', 'When something is selected, the action bar takes the place of the filters, right above the table.'],
+      ['A disputed invoice cannot be ticked', 'Nobody gets a reminder about an amount that is still being checked.'],
+    ],
+  },
+  {
+    tone: 'rose',
+    title: 'The answer comes before the history',
+    lead: 'One invoice, from the next step down to the first email.',
+    shot: 'card-invoice',
+    alt: 'Invoice card with the next step, the reason for the delay, and the emails and payments',
+    notes: [
+      ['The next step is on top', 'You open an invoice to act on it, so the action is the first thing on the page.'],
+      ['The reason shows its source', 'AI quotes the email it relied on. The reason stays a suggestion until a person confirms it.'],
+      ['History comes last, newest first', 'Emails and payments share one timeline, because one often explains the other.'],
+    ],
+  },
+];
+
+const ai: Module[] = [
+  {
+    tone: 'blue',
+    title: 'AI drafts, user decides',
+    lead: 'Every morning an LLM reads the invoices and emails and prepares the messages for the day. You check them one by one.',
+    shot: 'drafts',
+    alt: 'Drafts screen: an email prepared by AI, with the reasons and sources beside it',
+    notes: [
+      ['AI prepares', 'It finds the reason for the delay and writes a draft for every invoice on today’s list.'],
+      ['The draft explains itself', 'Beside the email you see why it is written this way and where the amounts and dates come from.'],
+      ['The user sends', 'Send, edit or not now. Nothing goes out on its own.'],
+    ],
+  },
+  {
+    tone: 'rose',
+    title: 'When AI is not sure, it asks',
+    lead: 'A wrong guess here would send a client’s invoice to the wrong person.',
+    shot: 'not-sure',
+    alt: 'Draft that asks which of two people should get the email before it can be sent',
+    notes: [
+      ['It says what it does not know', 'The question comes before the email, so nobody can miss it.'],
+      ['Each option has a reason', 'You see where the name came from: a signed order or an automatic reply.'],
+      ['The button waits', 'The email cannot be sent until a person picks the contact.'],
+    ],
+  },
+  {
+    tone: 'sky',
+    title: 'Every word can be changed',
+    lead: 'Edit opens the full email, with the facts and their sources beside it.',
+    shot: 'edit-draft',
+    alt: 'Email editor with a choice of tone and the facts marked in blue',
+    notes: [
+      ['Three tones', 'Neutral, firm or last notice. The person knows the client better than AI does.'],
+      ['Facts are blue', 'Dates, amounts and the invoice number stand out, so you know what to check.'],
+      ['Sending sets the next date', 'The invoice leaves today’s list and comes back if there is no reply.'],
+    ],
+  },
+];
+
+const gaps: [string, string, string][] = [
+  ['No invoice', 'There was a list of invoices, but nowhere to see or correct one.', 'Added: preview, editing, PDF, send'],
+  ['No source', 'It was not clear where the amounts and dates came from.', 'Added: sources beside the key facts'],
+  ['No client', 'There was no page with client details that you can change.', 'Added: a client page'],
+];
+
+const added: Module[] = [
+  {
+    tone: 'blue',
+    title: 'Correct it, and see what the client will get',
+    lead: 'The form and the document sit side by side. Here one missing order number holds back €9,650.',
+    shot: 'correct',
+    alt: 'Invoice correction form next to a live preview of the invoice',
+    notes: [
+      ['The first version stays', 'The client already has it, so a correction becomes version 2 and both stay in the history.'],
+      ['Saving is not sending', 'You check the finished document first, then export a PDF or send it to the client.'],
+      ['AI fills in one field', 'The number comes from the client’s email. The label shows it, and you can change it.'],
+    ],
+  },
+  {
+    tone: 'rose',
+    title: 'The client page prevents the next delay',
+    lead: 'Contacts, terms, invoices and payment habits in one place. All details can be edited.',
+    shot: 'client-page',
+    alt: 'Client page with contact details, invoices and payment habits',
+    notes: [
+      ['Every detail has an origin', 'From the accounting system, or added by a person. An empty field says so.'],
+      ['Habits next to details', 'You see how late this client usually pays before you decide how to write.'],
+      ['A pattern becomes a rule', 'Require the order number once, and the next invoice cannot leave without it.'],
+    ],
+  },
+  {
+    tone: 'sky',
+    title: 'Three sources, and what you add yourself',
+    lead: 'Invoices come from the accounting system, payments from the bank and replies from email.',
+    shot: 'sources',
+    alt: 'Data sources: accounting system, bank account, work email and items added by hand',
+    notes: [
+      ['Freshness is always visible', 'The overview and the list show the time of the last update.'],
+      ['Conflicts are shown', 'If two sources disagree, a person sees both values and chooses.'],
+      ['Only client emails are read', 'The screen says it plainly, because this is a work inbox.'],
+    ],
+  },
+];
+
+const costs: Pair[] = [
+  ['Every email needs a check', 'Reading a draft takes time, even when it is right. I chose control over speed.'],
+  ['The total is less visible', 'Someone who only wants the number has to look to the side.'],
+  ['The reason depends on email', 'AI reads emails only. A promise made by phone has to be added by hand.'],
+  ['Three is a hard limit', 'On a busy day the fourth urgent invoice is only visible in the list.'],
+];
+
+const next: Pair[] = [
+  ['Is the order right?', 'Would they pick the same three invoices for today, and in the same order?'],
+  ['Is the reason believable?', 'Do they confirm the suggested reason, or open the email to check it first?'],
+  ['Is the draft good enough?', 'What do they change before sending, and what do they leave as it is?'],
+];
+
+const wide = { widths: [720, 1200, 1800, 2400], sizes: '(max-width: 1264px) 100vw, 1200px' };
+---
+
+<Base
+  theme="duebook"
+  title={`Duebook · Case study · ${profile.name}`}
+  description="Self-initiated concept: a web tool that shows which unpaid invoices to chase today, why they are stuck, and has an email ready to check."
+>
+  <section class="band blue hero" data-part="01">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="name">Duebook</p>
+        <h1 class="display">Who do I chase today?</h1>
+        <p class="lead">
+          A web tool for accounts receivable teams and anyone who chases invoices. It shows what is overdue and why it is
+          stuck, and has an email ready for you to check.
+        </p>
+        <dl class="meta">
+          <div><dt>Role</dt><dd>Product design</dd></div>
+          <div><dt>Type</dt><dd>Self-initiated concept</dd></div>
+          <div><dt>Platform</dt><dd>Web</dd></div>
+          <div><dt>Year</dt><dd>2026</dd></div>
+        </dl>
+      </div>
+      <Image class="client" src={img('client')} alt="Smiling client in a pink suit showing an empty wallet" widths={[440, 700, 1024]} sizes="(max-width: 900px) 80vw, 620px" loading="eager" />
+    </div>
+  </section>
+
+  <section class="band white" data-part="02">
+    <div class="wrap">
+      <h2 class="display">For whoever has to ask for the money</h2>
+      <p class="lead">
+        I started from the job of a billing manager. Then I took out everything that only makes sense in one kind of firm,
+        so any B2B company that sends invoices can use it.
+      </p>
+      <div class="cols">{people.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+    </div>
+  </section>
+
+  <section class="band wine problem" data-part="03">
+    <div class="wrap">
+      <div class="problem-grid">
+        <div>
+          <h2 class="display">Late is not a reason</h2>
+          <p class="lead">
+            An ageing report shows how late every invoice is. It does not show why, so it cannot tell you what to do next.
+            Each of these answers needs a different email.
+          </p>
+          <ul class="bubbles">
+            {excuses.map(([q, a]) => <li><strong>{q}</strong><span>In Duebook: {a}</span></li>)}
+          </ul>
+        </div>
+        <Image class="sneak" src={img('sneak')} alt="The same client tiptoeing away with invoices falling out of a briefcase" widths={[400, 700, 1024]} sizes="(max-width: 900px) 70vw, 520px" />
+      </div>
+      <div class="two">
+        <p>I have worked as a billing manager. The amount and the due date are the easy part: they are printed on the invoice.</p>
+        <p>The reason is harder to find. It sits in an email, in a client’s approval queue or in a colleague’s memory. Duebook puts it next to the invoice.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band page" data-part="04">
+    <div class="wrap">
+      <h2 class="display">The biggest debt is not the most urgent one</h2>
+      <p class="lead">I sorted the same 11 overdue invoices by three rules and compared who came out on top.</p>
+      <div class="cards">
+        {rules.map((r) => (
+          <div class:list={['card', { chosen: r.chosen }]}>
+            <h3>{r.title}</h3>
+            <dl class="rows">{r.rows.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
+            <p>{r.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band sky" data-part="05">
+    <div class="wrap">
+      <h2 class="display">Why everything is where it is</h2>
+      <p class="lead">Six decisions behind the first screen.</p>
+      <div class="shot-pins">
+        <Image class="shot" src={img('overview')} alt="Overview: three invoices for today, the overdue total and the invoices coming up" {...wide} />
+        {pins.map((p, i) => <span class="pin" style={`left:${p.x}%;top:${p.y}%`} aria-hidden="true">{i + 1}</span>)}
+      </div>
+      <ol class="numbered">
+        {layoutNotes.map(([t, d], i) => <li><span class="pin" aria-hidden="true">{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="band white" data-part="06">
+    <div class="wrap">
+      <h2 class="display">Two ways to open the day</h2>
+      <p class="lead">Both use the same invoices. They differ in the question they answer first.</p>
+      <div class="variants">
+        <figure>
+          <div class="crop"><Image src={img('overview')} alt="Variant A opens with three invoices to act on" widths={[600, 1200]} sizes="(max-width: 760px) 100vw, 584px" /></div>
+          <figcaption><h3>A. Who do I write to? (chosen)</h3><p>Opens with three invoices, the reason for each and one clear action.</p></figcaption>
+        </figure>
+        <figure>
+          <div class="crop"><Image src={img('overview-b')} alt="Variant B opens with the overdue total split by age" widths={[600, 1200]} sizes="(max-width: 760px) 100vw, 584px" /></div>
+          <figcaption><h3>B. Where is the money?</h3><p>Shows how €96,900 is spread over time. That is useful in a monthly finance review, but the day’s work ends up at the bottom of the screen.</p></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <div data-part="07">
+    <section class="band page tight">
+      <div class="wrap">
+        <h2 class="display">The later it gets, the darker it gets</h2>
+        <p class="lead">
+          The number of filled steps repeats the same meaning, so the scale also works for people who do not see the
+          difference between the reds.
+        </p>
+      </div>
+    </section>
+    <div class="scale">
+      {scale.map((s, i) => (
+        <div style={`background:${s.bg};color:${s.ink}`}>
+          <span class="steps" aria-hidden="true">{[0, 1, 2, 3].map((k) => <i class:list={{ on: k <= i }} />)}</span>
+          <strong>{s.range}</strong>
+          <span>{s.text}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {screens.map((m, i) => (
+    <section class={`band ${m.tone}`} data-part={`0${8 + i}`}>
+      <div class="wrap">
+        <h2 class="display">{m.title}</h2>
+        <p class="lead">{m.lead}</p>
+        <Image class="shot" src={img(m.shot)} alt={m.alt} {...wide} />
+        <div class="cols">{m.notes.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      </div>
+    </section>
+  ))}
+
+  <section class="band berry" data-part="10">
+    <div class="wrap">
+      <h2 class="display">Then I asked people what they thought</h2>
+      <p class="lead">
+        I shared the first version in a thread. About 10 people answered: designers, developers, people I know and people
+        who work in accounting. The idea of adding AI split them.
+      </p>
+      <div class="cards two-up">
+        <div class="card"><h3>Keep a human in charge</h3><p>Some resisted. For them, the person comes first, not the technology.</p></div>
+        <div class="card"><h3>Let it speed things up</h3><p>Others were positive. They expected AI to make life easier, speed up the work and raise productivity.</p></div>
+      </div>
+      <div class="conclusion">
+        <h3>Both sides had a point, so I split the work</h3>
+        <p>AI does the preparing. A person makes the decision.</p>
+      </div>
+    </div>
+  </section>
+
+  {ai.map((m, i) => (
+    <section class={`band ${m.tone}`} data-part={`${11 + i}`}>
+      <div class="wrap">
+        <h2 class="display">{m.title}</h2>
+        <p class="lead">{m.lead}</p>
+        <Image class="shot" src={img(m.shot)} alt={m.alt} {...wide} />
+        <div class="cols">{m.notes.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      </div>
+    </section>
+  ))}
+
+  <section class="band wine" data-part="14">
+    <div class="wrap">
+      <h2 class="display">Specialists asked where the invoice was</h2>
+      <p class="lead">
+        The next feedback came from specialists. The dashboard showed what to chase, but not the document, its source or
+        the client behind it.
+      </p>
+      <div class="cards">
+        {gaps.map(([t, d, a]) => <div class="card"><h3>{t}</h3><p>{d}</p><p class="added">{a}</p></div>)}
+      </div>
+    </div>
+  </section>
+
+  {added.map((m, i) => (
+    <section class={`band ${m.tone}`} data-part={`${15 + i}`}>
+      <div class="wrap">
+        <h2 class="display">{m.title}</h2>
+        <p class="lead">{m.lead}</p>
+        <Image class="shot" src={img(m.shot)} alt={m.alt} {...wide} />
+        <div class="cols">{m.notes.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      </div>
+    </section>
+  ))}
+
+  <section class="band white" data-part="18">
+    <div class="wrap">
+      <h2 class="display">What these decisions cost</h2>
+      <div class="cols four">{costs.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+    </div>
+  </section>
+
+  <section class="band page" data-part="19">
+    <div class="wrap">
+      <h2 class="display">What I would check next</h2>
+      <p class="lead">So far I have collected opinions. Next I would watch AR teams use the prototype and look for three answers.</p>
+      <div class="cols">{next.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  .theme-duebook {
+    --bg: #ffffff;
+    --ink: #14202e;
+    --ink-2: #4a5a6c;
+    --ink-3: #4a5a6c;
+    --line: #d8e1ea;
+    --display-weight: 800;
+    --display-tracking: -0.035em;
+    color-scheme: light;
+  }
+  .theme-duebook .site-header {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+</style>
+
+<style>
+  .band {
+    --rule: #7a8ca0;
+    padding: clamp(72px, 8vw, 112px) 0;
+    background: var(--band);
+    color: var(--ink);
+  }
+  .white { --band: #ffffff; }
+  .page { --band: #f3f7fb; }
+  .sky { --band: #ddeefc; --rule: #1769c9; }
+  .rose { --band: #fdebee; --rule: #a8234a; }
+  .blue { --band: #1a6de6; }
+  .berry { --band: #a8234a; }
+  .wine { --band: #5e0f2b; }
+  .blue, .berry, .wine { --ink: #ffffff; --ink-2: #ffffff; --rule: #ffffff; }
+
+  h1 {
+    font-size: clamp(48px, 7vw, 92px);
+    line-height: 1;
+    max-width: 7em;
+  }
+  h2 {
+    font-size: clamp(34px, 4.2vw, 52px);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .lead {
+    max-width: 760px;
+    margin-top: 20px;
+    font-size: clamp(18px, 1.5vw, 20px);
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .hero { padding: 0; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .hero-grid > div { padding: clamp(64px, 9vw, 130px) 0; }
+  .name { font-size: 20px; font-weight: 600; margin-bottom: 24px; }
+  .hero .lead { max-width: 560px; margin-top: 28px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 20px 40px; margin: 44px 0 0; }
+  .meta dt { font-size: 14px; }
+  .meta dd { margin: 0; font-weight: 600; }
+  .client { align-self: start; width: 660px; max-width: none; margin-top: 60px; margin-bottom: -130px; }
+
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 56px; }
+  .cols.four { grid-template-columns: repeat(4, 1fr); }
+  .cols > div { padding-top: 20px; border-top: 2px solid var(--rule); }
+  .cols p, .numbered p, .card p, figcaption p { margin-top: 8px; color: var(--ink-2); line-height: 1.6; }
+
+  .shot { width: 100%; border-radius: 16px; box-shadow: 0 20px 50px rgb(5 20 64 / 0.22); }
+  .lead + .shot, .shot-pins { margin-top: 56px; }
+
+  .problem-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 32px; align-items: center; }
+  .bubbles { display: flex; flex-wrap: wrap; gap: 16px; margin: 48px 0 0; padding: 0; list-style: none; }
+  .bubbles li { padding: 16px 20px; border-radius: 20px 20px 20px 4px; background: #ffffff; color: #14202e; }
+  .bubbles strong, .bubbles span { display: block; }
+  .bubbles strong { font-weight: 600; }
+  .bubbles span { margin-top: 4px; font-size: 14px; color: #a8234a; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 56px; font-size: 18px; line-height: 1.6; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 56px; }
+  .cards.two-up { grid-template-columns: 1fr 1fr; }
+  .card { --ink: #14202e; --ink-2: #4a5a6c; --line: #d8e1ea; padding: 32px; border-radius: 20px; background: #ffffff; color: var(--ink); }
+  .berry .card h3, .wine .card h3 { font-size: 28px; line-height: 1.2; }
+  .card.chosen { --ink: #ffffff; --ink-2: #ffffff; --line: rgb(255 255 255 / 0.4); background: #1769c9; }
+  .rows { margin: 20px 0; }
+  .rows div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .rows dd { margin: 0; font-weight: 600; text-align: right; }
+  .card .added { font-weight: 600; color: #1769c9; }
+  .conclusion { margin-top: 56px; }
+  .conclusion h3 { font-size: 28px; line-height: 1.2; }
+  .conclusion p { margin-top: 12px; font-size: 20px; }
+
+  .shot-pins { position: relative; }
+  .pin { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #a8234a; color: #ffffff; font-weight: 600; }
+  .shot-pins .pin { position: absolute; width: 44px; height: 44px; font-size: 18px; border: 2px solid #ffffff; transform: translate(-50%, -50%); }
+  .numbered { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 32px; margin: 56px 0 0; padding: 0; list-style: none; }
+  .numbered li { display: flex; gap: 16px; }
+
+  .variants { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 56px; }
+  figure { margin: 0; }
+  .crop { aspect-ratio: 1440 / 1189; overflow: hidden; border-radius: 12px; background: #f3f7fb; box-shadow: 0 20px 50px rgb(5 20 64 / 0.18); }
+  .crop :global(img) { width: 100%; }
+  figcaption { margin-top: 28px; }
+
+  .tight { padding-bottom: 64px; }
+  .scale { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .scale > div { display: flex; flex-direction: column; gap: 8px; padding: 48px clamp(16px, 3vw, 40px); }
+  .scale strong { font-size: clamp(36px, 4.4vw, 56px); font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
+  .steps { display: flex; gap: 4px; margin-bottom: 12px; }
+  .steps i { width: 14px; height: 28px; border-radius: 3px; background: currentColor; opacity: 0.25; }
+  .steps .on { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .problem-grid { grid-template-columns: 1fr; }
+    .hero-grid > div { padding-bottom: 0; }
+    .client { width: min(100%, 460px); margin: 0 auto -110px; }
+    .sneak { width: min(100%, 420px); margin: 0 auto; }
+    .cols, .cols.four, .numbered { grid-template-columns: 1fr 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    .shot-pins .pin { width: 28px; height: 28px; font-size: 14px; }
+  }
+  @media (max-width: 640px) {
+    .cols, .cols.four, .numbered, .variants, .cards.two-up, .two { grid-template-columns: 1fr; }
+    .scale { grid-template-columns: 1fr 1fr; }
+    .shot { border-radius: 8px; }
+    .shot-pins .pin { width: 20px; height: 20px; font-size: 11px; border-width: 1px; }
+  }
+</style>
