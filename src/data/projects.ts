@@ -59,7 +59,7 @@ export const projects: Project[] = [
     year: '2026',
     cover: duebookCover,
     coverAlt: 'Duebook: a smiling client with an empty wallet says “We’ll pay it by Friday!” next to an invoice 64 days overdue',
-    accent: '#1A6DE6',
-    accentInk: '#FFFFFF',
+    accent: '#B4D0EE',
+    accentInk: '#14202E',
   },
 ];
