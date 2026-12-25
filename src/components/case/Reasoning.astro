@@ -1,0 +1,53 @@
+---
+// The thinking behind one decision: the decision itself large, the problem and the cost beside it.
+interface Props {
+  decision: string;
+  side: { label: string; text: string }[];
+}
+const { decision, side } = Astro.props;
+---
+
+<div class="reason grid">
+  <p class="decision">{decision}</p>
+  <dl>
+    {side.map((s) => <div><dt>{s.label}</dt><dd>{s.text}</dd></div>)}
+  </dl>
+</div>
+
+<style>
+  .reason {
+    row-gap: 48px;
+    padding-block: var(--space-xl);
+  }
+  .decision {
+    grid-column: 1 / -1;
+    font-size: var(--t-lg);
+    font-weight: 500;
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+    text-wrap: pretty;
+  }
+  dl {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 32px;
+    margin: 0;
+    font-size: var(--t-body);
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 8px 0 0;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  @media (min-width: 900px) {
+    .decision {
+      grid-column: 1 / span 7;
+    }
+    dl {
+      grid-column: 9 / -1;
+    }
+  }
+</style>

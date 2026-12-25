@@ -1,17 +1,15 @@
 ---
-// Goler case study: seven sections. Problem, four design decisions, outcome.
-// Screens are clean exports from the App page of the Figma file "Goler: Product Design".
+// Goler case study, told as scroll scenes. Each scene is a tall section with a sticky stage inside;
+// the script writes the scroll progress of the scene to --p (0 to 1) and the CSS does the rest.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Base from '../../layouts/Base.astro';
-import Compare from '../../components/case/Compare.astro';
-import Decision from '../../components/case/Decision.astro';
-import RiskScale from '../../components/case/RiskScale.astro';
-import Zoom from '../../components/case/Zoom.astro';
+import Phone from '../../components/case/Phone.astro';
+import Reasoning from '../../components/case/Reasoning.astro';
 import { profile } from '../../data/profile';
 
 const files = import.meta.glob<{ default: ImageMetadata }>(
-  ['../../assets/goler-case/*.png', '../../assets/goler-shots/*.png'],
+  ['../../assets/goler-case/*.png', '../../assets/goler-shots/{web-landing,hub-main,admin-main}.png'],
   { eager: true },
 );
 const load = (path: string) => {
@@ -20,8 +18,6 @@ const load = (path: string) => {
   return f.default;
 };
 const screen = (name: string) => load(`goler-case/${name}`);
-const shot = (name: string) => load(`goler-shots/${name}`);
-
 const base = import.meta.env.BASE_URL;
 
 const links = {
@@ -30,22 +26,30 @@ const links = {
   googlePlay: 'https://play.google.com/store/apps/details?id=co.goler.app&hl=en',
 };
 
-// Fictional names, scores in the pattern of the Batumi data.
-const venues = [
-  { name: 'Amberleaf', stars: '4.5', risk: 25, zone: 'Minor', note: 'Isolated complaints' },
-  { name: 'Indigo Tusk', stars: '4.4', risk: 47, zone: 'Caution', note: 'Food poisoning reports' },
+const intro =
+  "Goler reads a venue's public reviews and turns them into two scores and one verdict: GO, CAUTION or NO-GO. I joined as its first designer and designed the app, the website, the venue dashboard and the admin console.";
+
+// Venue page: what the phone shows and what is lifted out of it. Boxes are in % of the screen.
+const steps = [
+  { title: 'The answer', text: 'Risk and Quality side by side, with the number of reviews behind them.', card: 'card-score', top: 48.5 },
+  { title: 'The evidence', text: 'One swipe away: a verdict in one sentence, then the most frequent risks.', card: 'card-risks', top: 48.5 },
+  { title: 'The honest “I don’t know”', text: 'With too few reviews, there is no verdict.', card: 'card-unknown', top: 48.5 },
 ];
 
-// Goler score tokens: score/risk-1 … score/risk-5
+// Risk zones and their wording come from the explainer in the app; colors from score/risk-1 … risk-5.
 const zones = [
-  { range: '0–20', label: 'Clean', meaning: 'No health-related signals', color: '#e5e7eb' },
-  { range: '20–40', label: 'Minor', meaning: 'Isolated complaints', color: '#fcd34d' },
-  { range: '40–60', label: 'Caution', meaning: 'Recurring issues', color: '#eab308' },
-  { range: '60–80', label: 'Problems', meaning: 'Confirmed by many visitors', color: '#d4628e' },
-  { range: '80+', label: 'Critical', meaning: 'Avoid', color: '#bf0056' },
+  { label: 'Clean', text: 'No health-related signals', color: '#e5e7eb' },
+  { label: 'Minor', text: 'Isolated complaints', color: '#fcd34d' },
+  { label: 'Caution', text: 'Recurring issues', color: '#eab308' },
+  { label: 'Problems', text: 'Confirmed by many visitors', color: '#d4628e' },
+  { label: 'Critical', text: 'Avoid', color: '#bf0056' },
 ];
 
-const phone = { widths: [400, 640, 1005], sizes: '(max-width: 760px) 76vw, 340px' };
+const lessons = [
+  'Saying “not enough reviews” makes the confident verdicts easier to believe.',
+  'A negative verdict needs a way back.',
+  'A feature nobody opens should go, even when it is well designed.',
+];
 ---
 
 <Base
@@ -53,746 +57,1137 @@ const phone = { widths: [400, 640, 1005], sizes: '(max-width: 760px) 76vw, 340px
   title={`Goler · Case study · ${profile.name}`}
   description="Product design case study: a travel app that turns thousands of restaurant reviews into a Risk score, a Quality score and one verdict."
 >
-  <!-- 1 · Hero -->
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-text">
-        <svg class="logo" viewBox="0 0 190 52" role="img" aria-label="Goler"><g fill="currentColor"><path d="M140.469 51.1875L155.382 0H176.301C183.522 0 185.863 4.35218 183.327 13.0565L180.821 21.6619C179.063 27.6956 176.187 31.6522 172.193 33.5315L174.67 51.1875H162.989L160.794 34.6443H155.995L151.175 51.1875H140.469ZM159.388 22.9973H169.048C169.5 22.9973 169.804 22.7253 169.963 22.1813L172.794 12.4631C172.953 11.919 172.806 11.647 172.355 11.647H162.695L159.388 22.9973Z"/><path d="M106.268 51.1875L121.181 0H150.497L147.103 11.647H128.349L126.122 19.2881H143.057L139.663 30.935H122.729L120.222 39.5405H138.977L135.583 51.1875H106.268Z"/><path d="M79.3955 51.1875L94.3087 0H104.631L93.1107 39.5405H104.775L101.382 51.1875H79.3955Z"/><path d="M44.1126 38.131L51.4179 13.0565C53.9539 4.35218 58.7053 0 65.6723 0H78.9726C85.9396 0 88.1551 4.35218 85.6192 13.0565L78.3138 38.131C75.7778 46.8354 71.0264 51.1875 64.0595 51.1875H50.7591C43.7921 51.1875 41.5767 46.8354 44.1126 38.131ZM54.2713 38.7244C54.1129 39.2685 54.2514 39.5405 54.6868 39.5405H66.9183C67.3538 39.5405 67.6508 39.2685 67.8093 38.7244L75.4604 12.4631C75.6189 11.919 75.4805 11.647 75.0451 11.647H62.8134C62.378 11.647 62.0809 11.919 61.9225 12.4631L54.2713 38.7244Z"/><path d="M3.80382 38.131L11.1091 13.0565C13.6451 4.35217 18.6507 0 26.1261 0H49.0616L45.6683 11.647H23.3061C22.8389 11.647 22.5261 11.919 22.3675 12.4631L14.7165 38.7244C14.5579 39.2685 14.7123 39.5405 15.1795 39.5405H27.7302L30.2374 30.935H23.0383L26.4315 19.2881H44.7163L35.4225 51.1875H11.2128C3.73752 51.1875 1.26786 46.8354 3.80382 38.131Z"/></g></svg>
-        <h1 class="display">Check a restaurant before you sit down</h1>
-        <p class="hero-lead">
-          Goler reads a venue's public reviews and turns them into two scores and one verdict: GO, CAUTION or NO-GO.
-          I designed the mobile app, the website, the venue dashboard and the admin console.
-        </p>
-        <div class="links">
-          <a class="link primary" href={links.appStore} target="_blank" rel="noopener">App Store ↗</a>
-          <a class="link" href={links.googlePlay} target="_blank" rel="noopener">Google Play ↗</a>
-          <a class="link" href={links.site} target="_blank" rel="noopener">goler.co ↗</a>
-        </div>
-        <dl class="meta">
-          <div><dt>Role</dt><dd>Product Designer</dd></div>
-          <div><dt>Status</dt><dd>Live, 2026</dd></div>
-          <div><dt>Pilot city</dt><dd>Batumi, Georgia</dd></div>
-          <div><dt>Data</dt><dd>740+ venues, about 300K reviews</dd></div>
-        </dl>
+  <!-- Hero: the phone rises to the exact center while the crimson sheet pulls away -->
+  <section class="scene s-hero" data-scene data-tone="dark">
+    <div class="stage hero grain">
+      <h1>
+        <span class="line"><span>Check a</span> <span>restaurant</span></span>
+        <span class="line"><span>before you</span> <span>sit down</span></span>
+      </h1>
+      <div class="hero-phone">
+        <Phone eager screens={[{ src: screen('venue'), alt: 'Goler venue page with a Risk score of 64 and a Quality score of 71' }]} />
       </div>
-      <div class="hero-stage">
-        <Image src={screen('venue')} alt="Venue page of Lazurna House with a Risk score of 64 and a Quality score of 71" widths={[500, 800, 1005]} sizes="(max-width: 900px) 80vw, 420px" loading="eager" />
-      </div>
+      <p class="hero-foot"><span>Goler, a travel app</span><span>Product design, 2026</span></p>
     </div>
   </section>
 
-  <!-- 2 · Problem -->
-  <section class="part" id="problem">
-    <div class="wrap">
-      <header class="head">
-        <h2 class="display">Almost the same stars, very different kitchens</h2>
-        <p>
-          A star rating averages everything: the view, the music, the price, the service. Food poisoning, a padded bill
-          or a dirty restroom disappear in that average. A traveler has one evening in a new city and reviews in
-          languages they cannot read.
-        </p>
-      </header>
-      <div class="venues">
-        {
-          venues.map((v) => (
-            <div class="venue">
-              <h3>{v.name}</h3>
-              <dl>
-                <div><dt>Google rating</dt><dd>{v.stars}★</dd></div>
-                <div><dt>Goler Risk</dt><dd class="risk">{v.risk}</dd></div>
-              </dl>
-              <div class="scale" role="img" aria-label={`Risk ${v.risk} of 100, ${v.zone} zone`}>
-                {zones.map((z) => <span style={`background:${z.color}`} />)}
-                <i style={`left:${v.risk}%`} />
-              </div>
-              <p><b>{v.zone}.</b> {v.note}</p>
-            </div>
-          ))
-        }
-      </div>
-      <p class="fine">
-        Risk runs from 0 to 100. It shows how often warning signals appear in a venue's reviews, and signals confirmed by
-        several visitors count more. Venue names on this page are fictional. The pattern comes from Batumi data.
+  <!-- Intro -->
+  <section class="intro wrap-g" data-tone="light">
+    <p class="reveal" data-reveal style={`--n:${intro.split(' ').length}`}>
+      {intro.split(' ').map((w, i) => <><span style={`--i:${i}`}>{w}</span>{' '}</>)}
+    </p>
+    <div class="grid facts">
+      <dl>
+        <div><dt>Role</dt><dd>First product designer</dd></div>
+        <div><dt>Pilot city</dt><dd>Batumi, Georgia</dd></div>
+        <div><dt>Data</dt><dd>740+ venues, about 300K reviews</dd></div>
+      </dl>
+      <p class="links">
+        <a href={links.appStore} target="_blank" rel="noopener">App Store</a>
+        <a href={links.googlePlay} target="_blank" rel="noopener">Google Play</a>
+        <a href={links.site} target="_blank" rel="noopener">goler.co</a>
       </p>
     </div>
   </section>
 
-  <!-- 3 · Decision 1 -->
-  <section class="part" id="venue-page">
-    <div class="wrap">
-      <header class="head">
-        <h2 class="display">The venue page opens on the scores, not on photos</h2>
-        <p>One screen has to answer "should I go?". The evidence is one tap away, and the app says so when there isn't enough of it.</p>
-      </header>
-      <div class="stage three">
-        <figure>
-          <Zoom class="phone" src={screen('venue')} alt="Venue page: Risk 64, Quality 71 and five category scores" group="venue" {...phone} />
-          <figcaption><b>The answer.</b> Risk and Quality side by side, with the number of reviews behind them.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="phone" src={screen('analysis')} alt="Review analysis: a NO-GO verdict with the top five risks and concerns" group="venue" {...phone} />
-          <figcaption><b>The evidence.</b> A verdict in one sentence, then the most frequent risks and concerns.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="phone" src={screen('not-enough-reviews')} alt="Venue page that says there are not enough reviews for analysis" group="venue" {...phone} />
-          <figcaption><b>The honest "I don't know".</b> With too few reviews, there is no verdict.</figcaption>
-        </figure>
+  <!-- Problem: two restaurants, the Risk level rises like water -->
+  <section class="scene s-problem" data-scene data-tone="light" aria-label="Problem">
+    <div class="stage">
+      <div class="half" style="--risk:25;--fill:#fcd34d">
+        <div class="level grain"></div>
+        <p class="name">Amberleaf</p>
+        <p class="big">4.5<small>★ on Google</small></p>
+        <p class="big risk">25<small>Goler Risk. Isolated complaints</small></p>
       </div>
-      <Decision
-        notes={[
-          { label: 'Problem', text: 'Travelers did not trust a number they could not trace, and venue owners could not argue with it.' },
-          { label: 'Decision', text: 'Two scores instead of one average, so a food safety problem cannot hide behind good service. Every score leads to the signals behind it.' },
-          { label: 'Trade-off', text: 'Goler never republishes reviews. Travelers see what the reviews add up to, not the original quotes.' },
-        ]}
-      />
+      <div class="half" style="--risk:47;--fill:#eab308">
+        <div class="level grain"></div>
+        <p class="name">Indigo Tusk</p>
+        <p class="big">4.4<small>★ on Google</small></p>
+        <p class="big risk">47<small>Goler Risk. Food poisoning reports</small></p>
+      </div>
+      <h2><span>Almost the same stars.</span><span>Very different kitchens.</span></h2>
     </div>
   </section>
-
-  <!-- 4 · Decision 2 -->
-  <section class="part" id="score">
-    <div class="wrap">
-      <header class="head">
-        <h2 class="display">A new score needs an explanation people will read</h2>
-        <p>The first explanation was a block of text. Four days later I replaced it with a scale and a real example.</p>
-      </header>
-      <div class="stage two">
-        <figure>
-          <Zoom class="phone" src={screen('explainer-v1')} alt="First explainer: one window with three paragraphs of text" group="explainer" {...phone} />
-          <figcaption><b>1 May.</b> Text only. A number like 57 still meant nothing.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="phone" src={screen('explainer-v2')} alt="Second explainer: a score of 57 on a five-zone colour scale" group="explainer" {...phone} />
-          <figcaption><b>5 May.</b> One score per step, five zones and an example.</figcaption>
-        </figure>
-      </div>
-      <RiskScale zones={zones} />
-      <Decision
-        notes={[
-          { label: 'Problem', text: 'People read Risk as a probability, as if Risk 50 meant that every second visit ends badly.' },
-          { label: 'Decision', text: 'Show the score on a scale, give each zone one line of meaning, and say directly what the number does not mean.' },
-          { label: 'Trade-off', text: 'There are now two steps to read before the first results, so the explainer appears only once.' },
-        ]}
-      />
-    </div>
+  <section class="wrap-g" data-tone="light">
+    <Reasoning
+      decision="A star rating averages everything: the view, the music, the price, the service. Food poisoning or a padded bill disappears in it."
+      side={[
+        { label: 'Who it hurts', text: 'A traveler with one evening in a new city and reviews in languages they cannot read.' },
+        { label: 'About the numbers', text: 'Venue names here are fictional. The pattern comes from Batumi data.' },
+      ]}
+    />
   </section>
 
-  <!-- 5 · Decision 3 -->
-  <section class="part" id="home">
-    <div class="wrap">
-      <header class="head">
-        <h2 class="display">Home now starts with the main action</h2>
-        <p>The first Home had no search, although checking a venue is the reason to open the app.</p>
-      </header>
-      <div class="home">
-        <div class="stage one">
-          <Compare before={screen('home-before')} after={screen('home-after')} beforeLabel="Before" afterLabel="After" />
-        </div>
-        <div class="changes">
-          <div>
-            <h3>Before</h3>
-            <ul>
-              <li>The three categories showed the plan for the product at a glance.</li>
-              <li>Two of the three were locked, so Home promised what was not there yet.</li>
-              <li>The contest card led to App Store rejections.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>After</h3>
-            <ul>
-              <li>Search comes first and says "Check a venue", because Goler verifies places rather than finds them.</li>
-              <li>Insights start with the benefit: "5% of venues here have food poisoning reports. We tell you which ones."</li>
-              <li>The waiter gives the brand a face and can change with each city.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Trade-off</h3>
-            <p>The illustration takes the top of the screen and pushes the city numbers down.</p>
-          </div>
-        </div>
+  <!-- Decision 1: one phone, three states, the key card lifted out -->
+  <section class="scene s-venue" data-scene data-steps="3" data-step="0" data-tone="light" aria-label="Venue page">
+    <div class="stage grain">
+      <h2>The venue page opens on the scores, not on photos</h2>
+      <div class="venue-phone">
+        <Phone
+          screens={[
+            { src: screen('venue'), alt: 'Venue page: Risk 64, Quality 71 and five category scores' },
+            { src: screen('analysis'), alt: 'Review analysis: a NO-GO verdict with the top risks' },
+            { src: screen('not-enough-reviews'), alt: 'Venue page that says there are not enough reviews' },
+          ]}
+        >
+          {steps.map((s, i) => (
+            <div class="lift" data-i={i} style={`top:${s.top}%`} aria-hidden="true">
+              <Image src={screen(s.card)} alt="" widths={[555, 1110]} sizes="520px" loading="lazy" />
+            </div>
+          ))}
+        </Phone>
+      </div>
+      <ol class="steps">
+        {steps.map((s, i) => <li data-i={i}><h3>{s.title}</h3><p>{s.text}</p></li>)}
+      </ol>
+    </div>
+  </section>
+  <section class="wrap-g" data-tone="light">
+    <Reasoning
+      decision="Two scores instead of one average, so a food safety problem cannot hide behind good service. Every score leads to the signals behind it."
+      side={[
+        { label: 'Problem', text: 'Travelers did not trust a number they could not trace, and venue owners could not argue with it.' },
+        { label: 'Trade-off', text: 'Goler never republishes reviews. Travelers see what the reviews add up to, not the original quotes.' },
+      ]}
+    />
+  </section>
+
+  <!-- Decision 2: scrolling runs through the Risk scale -->
+  <section class="scene s-score" data-scene data-score data-zone="0" data-tone="light" data-zones={JSON.stringify(zones)} aria-label="Risk scale">
+    <div class="stage grain">
+      <h2>A new score needs an explanation people will read</h2>
+      <p class="score" data-value aria-hidden="true">0</p>
+      <p class="meaning" aria-live="polite"><b data-label>{zones[0].label}</b><span data-meaning>{zones[0].text}</span></p>
+      <div class="ruler">
+        <div class="ruler-track" aria-hidden="true">{zones.map(() => <i />)}</div>
+        <input type="range" min="0" max="100" value="0" aria-label="Risk score" />
       </div>
     </div>
   </section>
+  <section class="wrap-g versions" data-tone="light">
+    <div class="grid">
+      <h2>Two versions, four days apart</h2>
+      <figure class="v1" data-drift>
+        <Phone screens={[{ src: screen('explainer-v1'), alt: 'First explainer: one window with three paragraphs of text' }]} />
+        <figcaption><b>1 May</b> Text only. A number like 57 still meant nothing.</figcaption>
+      </figure>
+      <figure class="v2" data-drift>
+        <Phone screens={[{ src: screen('explainer-v2'), alt: 'Second explainer: a score of 57 on a five-zone color scale' }]} />
+        <figcaption><b>5 May</b> One score per step, five zones and an example.</figcaption>
+      </figure>
+    </div>
+    <Reasoning
+      decision="Show the score on a scale, give each zone one line of meaning, and say directly what the number does not mean."
+      side={[
+        { label: 'Problem', text: 'People read Risk as a probability, as if Risk 50 meant that every second visit ends badly.' },
+        { label: 'Trade-off', text: 'There are now two steps to read before the first results, so the explainer appears only once.' },
+      ]}
+    />
+  </section>
 
-  <!-- 6 · Decision 4 -->
-  <section class="part" id="ai-search">
-    <div class="wrap">
-      <header class="head">
-        <h2 class="display">AI search shipped, and then it was cut</h2>
-        <p>Not one real user opened it. Cutting it was as much a design decision as building it.</p>
-      </header>
-      <div class="stage two">
-        <figure>
-          <Zoom class="phone" src={screen('ai-question')} alt="AI search asks which district of Batumi works for the traveler" group="ai" {...phone} />
-          <figcaption><b>Ask.</b> One sentence in, then the app asks only for what is missing.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="phone" src={screen('ai-results')} alt="AI search results shown as ordinary venue cards with Risk and Quality" group="ai" {...phone} />
-          <figcaption><b>Answer.</b> The same venue cards as in regular search, with both scores.</figcaption>
-        </figure>
+  <!-- Decision 3: the whole screen wipes from the old Home to the new one -->
+  <section class="scene s-home" data-scene data-tone="light" data-tone-end="dark" aria-label="Home before and after">
+    <div class="stage">
+      <div class="side before grain">
+        <h2>Before</h2>
+        <Phone screens={[{ src: screen('home-before'), alt: 'First Home: three categories, two of them locked, and no search' }]} />
+        <ul>
+          <li>No search, although checking a venue is the reason to open the app.</li>
+          <li>Two of three categories were locked, so Home promised what was not there yet.</li>
+          <li>The contest card led to App Store rejections.</li>
+        </ul>
       </div>
-      <Decision
-        notes={[
+      <div class="side after grain">
+        <h2>After</h2>
+        <Phone screens={[{ src: screen('home-after'), alt: 'New Home: search first, then the city in numbers' }]} />
+        <ul>
+          <li>“Check a venue” comes first, because Goler verifies places rather than finds them.</li>
+          <li>Insights start with the benefit: “We tell you which ones.”</li>
+          <li>The waiter gives the brand a face and can change with each city.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="wrap-g" data-tone="light">
+    <Reasoning
+      decision="Home now starts with the main action: checking a venue."
+      side={[{ label: 'Trade-off', text: 'The illustration takes the top of the screen and pushes the city numbers down.' }]}
+    />
+  </section>
+
+  <!-- Decision 4: the feature is literally cut -->
+  <section class="scene s-ai" data-scene data-tone="dark" aria-label="AI search">
+    <div class="stage grain">
+      <h2><span>AI search shipped,</span><span>then it was cut</span></h2>
+      <p class="zero"><b>0</b><span>real users opened it</span></p>
+      <div class="cut" aria-hidden="true">
+        <div class="piece a"><Phone screens={[{ src: screen('ai-question'), alt: '' }]} /></div>
+        <div class="piece b"><Phone screens={[{ src: screen('ai-question'), alt: '' }]} /></div>
+      </div>
+    </div>
+  </section>
+  <section class="dark" data-tone="dark">
+    <div class="wrap-g">
+      <Reasoning
+        decision="The assistant behaved like a filter: it asked for the district, cuisine or dish and returned normal results. Cutting it was as much a design decision as building it."
+        side={[
           { label: 'Problem', text: 'The first version was an open chat. The traveler had to work out what to type and then read a paragraph of text.' },
-          { label: 'Decision', text: 'Make the assistant behave like a filter: it asks for the district, cuisine or dish and returns normal results.' },
           { label: 'Result', text: 'No real user opened it, so it was removed from the app.' },
         ]}
       />
     </div>
   </section>
 
-  <!-- 7 · Outcome -->
-  <section class="part" id="outcome">
-    <div class="wrap">
-      <header class="head">
-        <h2 class="display">Four products shipped from one system</h2>
-        <p>
-          The iOS and Android apps are in the stores. The website, the venue dashboard and the admin console are in
-          production. Next on the public roadmap: Tbilisi and Egypt.
-        </p>
-      </header>
-      <div class="products">
-        <figure>
-          <Zoom class="frame" src={shot('web-landing')} alt="goler.co landing page" group="products" widths={[568, 1136]} sizes="(max-width: 760px) 100vw, 568px" />
-          <figcaption><b>Website.</b> Explains what a Risk score is and publishes the full scoring method.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="frame" src={shot('hub-main')} alt="Venue Hub dashboard with risk and quality signals" group="products" widths={[568, 1136]} sizes="(max-width: 760px) 100vw, 568px" />
-          <figcaption><b>Venue Hub.</b> Owners see the same signals as a to-do list and can report what they fixed.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="frame" src={shot('admin-main')} alt="Admin console with the details of one venue" group="products" widths={[568, 1136]} sizes="(max-width: 760px) 100vw, 568px" />
-          <figcaption><b>Admin console.</b> The team can check how every verdict was made.</figcaption>
-        </figure>
-        <figure>
-          <Zoom class="frame" src={shot('ds-tokens')} alt="Colour tokens with a role, such as bg/brand and score/risk-3" group="products" widths={[568, 1136]} sizes="(max-width: 760px) 100vw, 568px" />
-          <figcaption><b>Design system.</b> 269 components and 79 design tokens, in light and dark mode.</figcaption>
-        </figure>
-      </div>
-      <div class="learned">
-        <h3 class="display">What I take from it</h3>
-        <ul>
-          <li>Saying "not enough reviews" makes the confident verdicts easier to believe.</li>
-          <li>A negative verdict needs a way back. Without Venue Hub, a score would only be a complaint.</li>
-          <li>A feature nobody opens should go, even when it is well designed.</li>
-        </ul>
-      </div>
-      <p class="end"><a href={`${base}#work`}>← Back to all work</a></p>
-    </div>
+  <!-- Outcome: four products as sheets that stack -->
+  <section class="sheets" data-scene aria-label="Outcome">
+    <article class="sheet grain" style="--k:0;--bg:#fcd34d" data-tone="light">
+      <div class="sheet-text"><h2>Website</h2><p>Explains what a Risk score is and publishes the full scoring method.</p></div>
+      <div class="shot"><Image src={load('goler-shots/web-landing')} alt="goler.co landing page" widths={[800, 1704]} sizes="(max-width: 900px) 100vw, 66vw" /></div>
+    </article>
+    <article class="sheet grain" style="--k:1;--bg:#d4628e" data-tone="light">
+      <div class="sheet-text"><h2>Venue Hub</h2><p>Owners see the same signals as a to-do list and can report what they fixed.</p></div>
+      <div class="shot"><Image src={load('goler-shots/hub-main')} alt="Venue Hub dashboard with risk and quality signals" widths={[800, 1600, 2352]} sizes="(max-width: 900px) 100vw, 66vw" /></div>
+    </article>
+    <article class="sheet grain" style="--k:2;--bg:#e5e7eb" data-tone="light">
+      <div class="sheet-text"><h2>Admin console</h2><p>The team can check how every verdict was made.</p></div>
+      <div class="shot"><Image src={load('goler-shots/admin-main')} alt="Admin console with the details of one venue" widths={[800, 1600, 2352]} sizes="(max-width: 900px) 100vw, 66vw" /></div>
+    </article>
+    <article class="sheet system grain" style="--k:3;--bg:#bf0056" data-tone="dark">
+      <div class="sheet-text"><h2>One system</h2><p>All four products are live. The same tokens drive the light app and the dark dashboards.</p></div>
+      <dl class="counts"><div><dd>269</dd><dt>components</dt></div><div><dd>79</dd><dt>design tokens</dt></div></dl>
+    </article>
   </section>
 
-  <!-- Lightbox: any screen opens here at full size -->
-  <div class="lb" role="dialog" aria-modal="true" aria-label="Screen preview" hidden>
-    <button type="button" class="lb-btn lb-close" aria-label="Close">✕</button>
-    <button type="button" class="lb-btn lb-prev" aria-label="Previous">←</button>
-    <figure class="lb-fig">
-      <img class="lb-img" alt="" />
-      <figcaption class="lb-cap"></figcaption>
-    </figure>
-    <button type="button" class="lb-btn lb-next" aria-label="Next">→</button>
-  </div>
+  <!-- Lessons -->
+  <section class="wrap-g lessons" data-tone="light">
+    <h2>What I take from it</h2>
+    {lessons.map((l) => (
+      <p class="reveal" data-reveal style={`--n:${l.split(' ').length}`}>
+        {l.split(' ').map((w, i) => <><span style={`--i:${i}`}>{w}</span>{' '}</>)}
+      </p>
+    ))}
+    <nav class="next" aria-label="More work">
+      <a href={`${base}work/duebook/`}><span>Next case</span><b>Duebook</b></a>
+    </nav>
+  </section>
 </Base>
 
 <script>
-  // Lightbox.
-  const lb = document.querySelector<HTMLElement>('.lb')!;
-  const lbImg = lb.querySelector<HTMLImageElement>('.lb-img')!;
-  const lbCap = lb.querySelector<HTMLElement>('.lb-cap')!;
-  let group: HTMLElement[] = [];
-  let idx = 0;
-  let opener: HTMLElement | null = null;
-  const show = (i: number) => {
-    idx = (i + group.length) % group.length;
-    const b = group[idx];
-    lbImg.src = b.dataset.full!;
-    lbImg.alt = b.dataset.alt ?? '';
-    const caption = b.dataset.caption === 'false' ? '' : (b.dataset.alt ?? '');
-    const count = group.length > 1 ? `${idx + 1} / ${group.length}` : '';
-    lbCap.textContent = [caption, count].filter(Boolean).join('  ·  ');
-  };
-  const open = (b: HTMLElement) => {
-    opener = b;
-    group = [...document.querySelectorAll<HTMLElement>(`.zoom[data-group="${CSS.escape(b.dataset.group ?? '')}"]`)];
-    lb.classList.toggle('single', group.length < 2);
-    show(group.indexOf(b));
-    lb.hidden = false;
-    document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => lb.classList.add('open'));
-    lb.querySelector<HTMLElement>('.lb-close')!.focus();
-  };
-  const close = () => {
-    lb.classList.remove('open');
-    document.body.style.overflow = '';
-    setTimeout(() => (lb.hidden = true), 200);
-    opener?.focus();
-  };
-  document.querySelectorAll<HTMLElement>('.zoom').forEach((b) => b.addEventListener('click', () => open(b)));
-  lb.querySelector('.lb-close')!.addEventListener('click', close);
-  lb.querySelector('.lb-prev')!.addEventListener('click', () => show(idx - 1));
-  lb.querySelector('.lb-next')!.addEventListener('click', () => show(idx + 1));
-  lb.addEventListener('click', (e) => {
-    if (e.target === lb || (e.target as HTMLElement).classList.contains('lb-fig')) close();
+  const root = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.classList.add('js');
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+  type Item = { el: HTMLElement; now: number; get: () => number; put: (v: number) => void };
+  const items: Item[] = [];
+  const add = (el: HTMLElement, get: () => number, put?: (v: number) => void) =>
+    items.push({ el, now: -1, get, put: put ?? ((v) => el.style.setProperty('--p', v.toFixed(4))) });
+
+  // Pinned scenes: 0 when the stage sticks, 1 when it lets go.
+  document.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => {
+    const progress = () => {
+      const r = el.getBoundingClientRect();
+      return clamp(-r.top / Math.max(1, r.height - innerHeight));
+    };
+    const steps = Number(el.dataset.steps ?? 0);
+    const score = el.hasAttribute('data-score') ? scoreScene(el) : null;
+    add(el, progress, (v) => {
+      el.style.setProperty('--p', v.toFixed(4));
+      if (steps) el.dataset.step = String(Math.min(steps - 1, Math.floor(v * steps)));
+      score?.(v);
+    });
   });
-  addEventListener('keydown', (e) => {
-    if (lb.hidden) return;
-    if (e.key === 'Escape') close();
-    if (e.key === 'ArrowLeft') show(idx - 1);
-    if (e.key === 'ArrowRight') show(idx + 1);
-  });
+
+  // Sentences that light up word by word.
+  document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) =>
+    add(el, () => {
+      const r = el.getBoundingClientRect();
+      return clamp((innerHeight * 0.88 - r.top) / (r.height * 0.6 + innerHeight * 0.16));
+    }),
+  );
+  // Phones that move a little faster or slower than the page.
+  document.querySelectorAll<HTMLElement>('[data-drift]').forEach((el) =>
+    add(el, () => {
+      const r = el.parentElement!.getBoundingClientRect();
+      return clamp((innerHeight - r.top) / (innerHeight + r.height));
+    }),
+  );
+
+  // The Risk scale: scrolling moves the score, and dragging the ruler scrolls the page.
+  function scoreScene(el: HTMLElement) {
+    const zones: { label: string; text: string }[] = JSON.parse(el.dataset.zones!);
+    const value = el.querySelector<HTMLElement>('[data-value]')!;
+    const label = el.querySelector<HTMLElement>('[data-label]')!;
+    const meaning = el.querySelector<HTMLElement>('[data-meaning]')!;
+    const input = el.querySelector<HTMLInputElement>('input')!;
+    const from = 0.06;
+    const to = 0.94;
+    let held = false;
+    input.addEventListener('pointerdown', () => (held = true));
+    addEventListener('pointerup', () => (held = false));
+    addEventListener('pointercancel', () => (held = false));
+    input.addEventListener('input', () => {
+      const p = from + (Number(input.value) / 100) * (to - from);
+      const top = el.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: top + p * (el.offsetHeight - innerHeight), behavior: 'instant' });
+    });
+    return (v: number) => {
+      const score = Math.round(clamp((v - from) / (to - from)) * 100);
+      const zone = Math.min(4, Math.floor(score / 20));
+      value.textContent = String(score);
+      el.style.setProperty('--score', String(score));
+      if (!held) input.value = String(score);
+      input.setAttribute('aria-valuetext', `${score}, ${zones[zone].label}`);
+      if (el.dataset.zone !== String(zone) || !label.textContent) {
+        el.dataset.zone = String(zone);
+        el.dataset.tone = zone === 4 ? 'dark' : 'light';
+        label.textContent = zones[zone].label;
+        meaning.textContent = zones[zone].text;
+      }
+    };
+  }
+
+  // The header takes its color from the section under it.
+  const header = document.querySelector<HTMLElement>('.site-header')!;
+  const tones = [...document.querySelectorAll<HTMLElement>('main [data-tone]')];
+  let lastY = scrollY;
+  const tone = () => {
+    let t = 'light';
+    for (const s of tones) {
+      const r = s.getBoundingClientRect();
+      if (r.top <= 32 && r.bottom > 32) {
+        t = s.dataset.tone!;
+        if (s.dataset.toneEnd && Number(s.style.getPropertyValue('--p')) > 0.72) t = s.dataset.toneEnd;
+      }
+    }
+    if (header.dataset.on !== t) header.dataset.on = t;
+    const y = scrollY;
+    if (Math.abs(y - lastY) > 4) {
+      header.classList.toggle('away', y > lastY && y > 24);
+      lastY = y;
+    }
+  };
+
+  let frame = 0;
+  const tick = () => {
+    frame = 0;
+    let moving = false;
+    for (const it of items) {
+      const target = it.get();
+      if (it.now === target) continue;
+      const first = it.now < 0;
+      let next = first || calm ? target : it.now + (target - it.now) * 0.16;
+      if (Math.abs(target - next) < 0.0006) next = target;
+      it.now = next;
+      it.put(next);
+      if (next !== target) moving = true;
+    }
+    tone();
+    if (moving) frame = requestAnimationFrame(tick);
+  };
+  const wake = () => (frame ||= requestAnimationFrame(tick));
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', wake);
+  wake();
 </script>
 
-<style>
-  /* ---------- Hero ---------- */
-  .hero {
-    padding: clamp(32px, 5vw, 72px) 0 0;
+<style is:global>
+  .theme-goler {
+    --bg: #ffffff;
+    --ink: #14090e;
+    --ink-2: #5d5257;
+    --ink-3: #7b6f75;
+    --line: #e4dfe1;
+    --accent: #bf0056; /* bg/brand */
+
+    /* One scale for type and space. Space steps are multiples of 8. */
+    --t-body: clamp(17px, 1.25vw, 20px);
+    --t-lg: clamp(28px, 3.1vw, 48px);
+    --t-xl: clamp(40px, 5.6vw, 88px);
+    --t-hero: clamp(56px, min(10.2vw, 18.5svh), 176px);
+    --edge: clamp(20px, 4vw, 64px);
+    --space-xl: clamp(96px, 12vw, 192px);
+    --top: clamp(80px, 11svh, 112px); /* first line of every stage, clear of the header */
+    --gap: clamp(12px, 1.7vw, 24px);
+    --col: calc((100vw - 2 * var(--edge) - 11 * var(--gap)) / 12);
+    --col-4: calc(4 * var(--col) + 3 * var(--gap));
+    color-scheme: light;
   }
-  .hero-grid {
+  .theme-goler main {
+    overflow: clip;
+  }
+  .theme-goler .grid {
     display: grid;
-    gap: 48px;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gap);
   }
-  .logo {
-    display: block;
-    width: 104px;
-    height: auto;
-    color: var(--accent);
+  .theme-goler .wrap-g {
+    padding-inline: var(--edge);
   }
-  h1 {
-    margin-top: 32px;
-    max-width: 11em;
-    font-size: clamp(40px, 5.2vw, 68px);
-    line-height: 1.04;
+  .theme-goler h2 {
+    font-size: var(--t-xl);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
     text-wrap: balance;
   }
-  .hero-lead {
-    margin-top: 24px;
-    max-width: 32em;
-    font-size: clamp(17px, 1.5vw, 20px);
-    line-height: 1.55;
-    color: var(--ink-2);
+  .theme-goler .grain {
+    background-image: url('../../assets/grain.png');
   }
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 32px;
-  }
-  .link {
-    display: inline-flex;
-    align-items: center;
-    height: 44px;
-    padding: 0 18px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: border-color 0.2s ease;
-  }
-  .link:hover {
-    border-color: var(--ink);
-  }
-  .link.primary {
-    border-color: var(--ink);
-    background: var(--ink);
+  .theme-goler .dark {
+    --ink: #ffffff;
+    --ink-2: #b9adb3;
+    background: #14090e;
     color: #fff;
   }
-  .meta {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 32px;
-    max-width: 480px;
-    margin: 48px 0 0;
-  }
-  .meta dt {
-    font-size: 14px;
-    color: var(--ink-3);
-  }
-  .meta dd {
-    margin: 2px 0 0;
-    font-weight: 600;
-  }
-  .hero-stage {
-    display: grid;
-    justify-items: center;
-    height: clamp(480px, 58vw, 720px);
-    padding: clamp(32px, 5vw, 64px) 24px 0;
-    border-radius: 28px;
-    background: var(--sand);
-    overflow: hidden;
-  }
-  .hero-stage :global(img) {
-    width: min(100%, 420px);
-    border-radius: 44px;
-    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 30px 60px rgb(17 24 39 / 0.12);
-  }
 
-  /* ---------- Sections ---------- */
-  .part {
-    padding-top: clamp(96px, 12vw, 168px);
-    scroll-margin-top: 32px;
-  }
-  .part .wrap {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(32px, 4vw, 56px);
-  }
-  .head {
-    display: grid;
-    gap: 20px;
-  }
-  h2 {
-    max-width: 15em;
-    font-size: clamp(30px, 3.8vw, 48px);
-    line-height: 1.1;
-    text-wrap: balance;
-  }
-  .head p {
-    max-width: 40em;
-    font-size: clamp(17px, 1.4vw, 19px);
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-  .fine {
-    max-width: 52em;
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--ink-3);
-  }
-
-  /* ---------- Problem ---------- */
-  .venues {
-    display: grid;
-    gap: 24px;
-  }
-  .venue {
-    padding: clamp(24px, 3vw, 40px);
-    border-radius: 24px;
-    background: var(--sand);
-  }
-  .venue h3 {
-    font-size: 18px;
-    font-weight: 600;
-  }
-  .venue dl {
-    display: flex;
-    gap: clamp(32px, 5vw, 72px);
-    margin: 24px 0 32px;
-  }
-  .venue dt {
-    font-size: 14px;
-    color: var(--ink-2);
-  }
-  .venue dd {
-    margin: 4px 0 0;
-    font-size: clamp(48px, 6vw, 80px);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.04em;
-  }
-  .venue .risk {
-    color: var(--accent);
-  }
-  .venue p {
-    margin-top: 20px;
-    color: var(--ink-2);
-  }
-  .venue b {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .scale {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 3px;
-  }
-  .scale span {
-    height: 10px;
-    border-radius: 3px;
-  }
-  .scale i {
-    position: absolute;
-    top: -6px;
-    width: 4px;
-    height: 22px;
-    margin-left: -2px;
-    border-radius: 2px;
-    background: var(--ink);
-    box-shadow: 0 0 0 3px var(--sand);
-  }
-
-  /* ---------- Screens ---------- */
-  .stage {
-    display: grid;
-    gap: 40px;
-    justify-content: center;
-    padding: clamp(28px, 5vw, 72px) clamp(20px, 4vw, 56px);
-    border-radius: 28px;
-    background: var(--sand);
-  }
-  figure {
-    margin: 0;
-  }
-  figcaption {
-    margin-top: 20px;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-  figcaption b,
-  .changes h3 {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .stage figure {
-    width: 100%;
-    max-width: 320px;
-    --zoom-scale: 1.015;
-  }
-  :global(.phone.zoom),
-  :global(.phone.zoom img) {
-    border-radius: 34px;
-  }
-  :global(.phone.zoom img) {
-    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08);
-  }
-
-  /* ---------- Home ---------- */
-  .home {
-    display: grid;
-    gap: 40px;
-  }
-  .home :global(.compare .stage) {
-    overflow: hidden;
-    border-radius: 34px;
-    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08);
-  }
-  .home :global(.compare) {
-    --accent: var(--ink);
-    width: min(320px, 72vw);
-  }
-  .home :global(.knob) {
-    box-shadow: 0 6px 18px rgb(17 24 39 / 0.25);
-  }
-  .changes {
-    display: grid;
-    gap: 32px;
-    align-content: center;
-  }
-  .changes h3 {
-    padding-top: 16px;
-    border-top: 1px solid var(--ink);
-    font-size: 15px;
-  }
-  .changes ul,
-  .changes p {
-    margin: 8px 0 0;
-    line-height: 1.55;
-    color: var(--ink-2);
-  }
-  .changes ul {
-    display: grid;
-    gap: 8px;
-    padding-left: 18px;
-  }
-
-  /* ---------- Outcome ---------- */
-  .products {
-    display: grid;
-    gap: 40px 24px;
-  }
-  .products figure {
-    --zoom-scale: 1;
-  }
-  :global(.frame.zoom) {
-    overflow: hidden;
-    border-radius: 20px;
-    background: var(--sand);
-    box-shadow: 0 0 0 1px var(--line);
-  }
-  :global(.frame.zoom img) {
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    object-position: top;
-  }
-  .learned h3 {
-    font-size: clamp(24px, 2.4vw, 30px);
-  }
-  .learned ul {
-    display: grid;
-    gap: 12px;
-    max-width: 44em;
-    margin: 20px 0 0;
-    padding-left: 20px;
-    font-size: 18px;
-    line-height: 1.55;
-    color: var(--ink-2);
-  }
-  .end {
-    padding: 24px 0 clamp(64px, 8vw, 120px);
-    font-weight: 600;
-  }
-
-  /* ---------- Lightbox ---------- */
-  .lb {
+  /* Header floats over the scenes */
+  .theme-goler .site-header {
     position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    grid-template-columns: 64px 1fr 64px;
-    align-items: center;
-    background: rgb(3 7 18 / 0.94);
-    opacity: 0;
-    transition: opacity 0.25s ease;
+    inset: 0 0 auto;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+    transition: translate 0.35s ease;
   }
-  .lb[hidden] {
-    display: none;
+  .theme-goler .site-header.away:not(:focus-within) {
+    translate: 0 -100%;
   }
-  .lb.open {
-    opacity: 1;
+  .theme-goler .site-header .wrap {
+    max-width: none;
+    padding-inline: var(--edge);
   }
-  .lb-fig {
-    grid-column: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    margin: 0;
-    max-height: 100vh;
-    padding: 56px 0 32px;
+  .theme-goler .back-home {
+    pointer-events: auto;
+    color: #14090e;
+    transition: color 0.3s ease;
   }
-  .lb-img {
-    max-width: 100%;
-    max-height: calc(100vh - 140px);
-    object-fit: contain;
-    transform: scale(0.96);
-    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  .theme-goler .back-home:hover {
+    color: inherit;
+    text-decoration: underline;
   }
-  .lb.open .lb-img {
-    transform: none;
-  }
-  .lb-cap {
-    font-size: 14px;
-    color: #9ca3af;
-    text-align: center;
-  }
-  .lb-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin: 0 auto;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.06);
+  .theme-goler .site-header[data-on='dark'] .back-home {
     color: #fff;
-    font-size: 18px;
-    cursor: pointer;
-    transition: background 0.2s ease;
   }
-  .lb-btn:hover {
-    background: var(--accent);
-    border-color: var(--accent);
+  .theme-goler .site-footer {
+    border: 0;
   }
-  .lb-close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-  }
-  .lb-prev {
-    grid-column: 1;
-  }
-  .lb-next {
-    grid-column: 3;
-  }
-  .lb.single .lb-prev,
-  .lb.single .lb-next {
-    visibility: hidden;
-  }
-
-  @media (max-width: 600px) {
-    .lb {
-      grid-template-columns: 0 1fr 0;
-    }
-    .lb-prev,
-    .lb-next {
-      position: absolute;
-      bottom: 16px;
-    }
-    .lb-prev {
-      left: calc(50% - 56px);
-    }
-    .lb-next {
-      left: calc(50% + 12px);
-    }
-    .lb-fig {
-      padding: 64px 12px 80px;
-    }
-  }
-
-
-  /* Phone: screens become a strip to swipe through. */
-  @media (max-width: 759px) {
-    .stage.two,
-    .stage.three {
-      grid-auto-flow: column;
-      grid-auto-columns: 78%;
-      justify-content: start;
-      gap: 20px;
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
-      scroll-padding: 20px;
-    }
-    .stage.two figure,
-    .stage.three figure {
-      scroll-snap-align: start;
-    }
-  }
-
-  @media (min-width: 760px) {
-    .venues,
-    .products {
-      grid-template-columns: 1fr 1fr;
-    }
-    .stage.two {
-      grid-template-columns: repeat(2, minmax(0, 320px));
-      gap: clamp(32px, 8vw, 112px);
-    }
-    .stage.three {
-      grid-template-columns: repeat(3, minmax(0, 320px));
-      gap: clamp(20px, 4vw, 56px);
-    }
-  }
-  @media (min-width: 900px) {
-    .hero-grid {
-      grid-template-columns: 1fr 1fr;
-      gap: 56px;
-      align-items: center;
-    }
-    .home {
-      grid-template-columns: 1fr 1fr;
-      gap: 64px;
-    }
+  .theme-goler .site-footer .wrap {
+    max-width: none;
+    padding-inline: var(--edge);
   }
 </style>
 
-<style is:global>
-  /* Goler tokens on a quiet page: one accent, used for the logo and the Risk numbers. */
-  .theme-goler {
-    --bg: #ffffff;
-    --sand: #f5f5f0; /* bg/screen */
-    --ink: #111827; /* text/primary */
-    --ink-2: #4b5563; /* text/secondary */
-    --ink-3: #6b7280; /* text/tertiary */
-    --line: #e5e7eb; /* border/default */
-    --accent: #bf0056; /* bg/brand */
-    --wrap: 1160px;
-    --display-weight: 600;
-    --display-tracking: -0.03em;
-    color-scheme: light;
+<style>
+  .scene {
+    position: relative;
+    height: var(--len, 250svh);
   }
-  .theme-goler .site-header {
-    background: #ffffff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 560px;
+    overflow: clip;
+  }
+
+  /* ---------- Hero ---------- */
+  .s-hero {
+    --len: 200svh;
+    --p: 0;
+    --rest: calc(1 - var(--p));
+  }
+  .hero {
+    background-color: var(--accent);
+    color: #fff;
+    perspective: 1800px;
+    clip-path: inset(calc(var(--p) * var(--edge) * 0.75) round calc(var(--p) * 40px));
+  }
+  h1 {
+    position: absolute;
+    inset: var(--top) var(--edge) auto;
+    font-size: clamp(48px, min(8.4vw, 15svh), 168px);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    text-align: center;
+    transform: translateY(calc(var(--p) * -24svh));
+    opacity: calc(1 - var(--p) * 2.4);
+  }
+  .line {
+    display: block;
+  }
+  /* The box is centered on the stage. At the start it sits lower, closer and leans back. */
+  .hero-phone {
+    --w: min(51svh, 82vw);
+    --small: 0.74; /* drawn at the large starting size, so it stays sharp */
+    --h: calc(var(--w) * 2.108 * var(--small));
+    position: absolute;
+    left: calc(50% - var(--w) / 2);
+    top: calc(50% - var(--h) / 2);
+    transform-origin: 50% 0;
+    transform: translateY(calc(var(--rest) * var(--drop))) scale(calc(var(--small) + var(--rest) * (1 - var(--small)))) rotateX(calc(var(--rest) * 26deg));
+    --drop: 38svh;
+  }
+  .hero-foot {
+    position: absolute;
+    inset: auto var(--edge) var(--edge);
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--t-body);
+    line-height: 1.35;
+    opacity: calc(1 - var(--p) * 4);
+  }
+
+  /* ---------- Intro and lessons ---------- */
+  .intro {
+    padding-block: var(--space-xl);
+  }
+  .reveal {
+    max-width: 24em;
+    font-size: clamp(32px, 4.4vw, 72px);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+  }
+  :global(html.js) .reveal span {
+    opacity: clamp(0.14, calc(var(--p, 0) * (var(--n) + 3) - var(--i)), 1);
+  }
+  .facts {
+    row-gap: 40px;
+    margin-top: clamp(64px, 8vw, 128px);
+    font-size: var(--t-body);
+  }
+  .facts dl {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 24px;
+    margin: 0;
+  }
+  .facts dt {
+    color: var(--ink-3);
+  }
+  .facts dd {
+    margin: 4px 0 0;
+    font-weight: 500;
+  }
+  .links {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .links a {
+    padding-block: 10px;
+    font-weight: 500;
+    text-underline-offset: 6px;
+  }
+  .links a:hover {
+    color: var(--accent);
+  }
+
+  /* ---------- Problem ---------- */
+  .s-problem {
+    --len: 260svh;
+    --digit: clamp(88px, min(19vw, 28svh), 340px);
+    --rise: clamp(0, calc((var(--p, 0) - 0.18) * 1.9), 1);
+  }
+  .s-problem .stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #f1eeee;
+  }
+  .half {
+    position: relative;
+    overflow: clip;
+  }
+  .half + .half {
+    box-shadow: -1px 0 rgb(20 9 14 / 0.12);
+  }
+  .level {
+    position: absolute;
+    inset: 0;
+    background-color: var(--fill);
+    transform-origin: bottom;
+    transform: translateY(calc(100% - var(--rise) * var(--risk) * 1%));
+  }
+  .s-problem h2 {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    top: var(--top);
+  }
+  .s-problem h2 span {
+    display: block;
+  }
+  .s-problem h2 span + span {
+    opacity: clamp(0.12, calc(var(--rise) * 2.4 - 0.6), 1);
+  }
+  .name {
+    position: absolute;
+    left: var(--edge);
+    bottom: calc(var(--edge) + 80px + 0.8 * var(--digit));
+    font-size: var(--t-body);
+    font-weight: 500;
+  }
+  .big {
+    position: absolute;
+    left: var(--edge);
+    bottom: var(--edge);
+    margin-left: -0.035em;
+    font-size: var(--digit);
+    font-weight: 500;
+    line-height: 0.8;
+    letter-spacing: -0.07em;
+    opacity: clamp(0, calc(1.6 - var(--rise) * 4), 1);
+    transform: translateY(calc(var(--rise) * -30%));
+  }
+  .big.risk {
+    opacity: clamp(0, calc(var(--rise) * 4 - 1.8), 1);
+    transform: translateY(calc((1 - var(--rise)) * 40%));
+  }
+  .big small {
+    display: block;
+    margin: 24px 0 0;
+    padding-left: calc(0.035 * var(--digit));
+    font-size: var(--t-body);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Venue page ---------- */
+  .s-venue {
+    --len: 380svh;
+  }
+  .s-venue .stage {
+    background-color: #f6dbe6;
+    transition: background-color 0.7s ease;
+  }
+  .s-venue[data-step='1'] .stage {
+    background-color: #eba9c4;
+  }
+  .s-venue[data-step='2'] .stage {
+    background-color: #e5e7eb;
+  }
+  .s-venue h2 {
+    position: absolute;
+    left: var(--edge);
+    top: var(--top);
+    width: min(27vw, 9.6em);
+    font-size: clamp(32px, 3.6vw, 60px);
+    line-height: 1.02;
+  }
+  .venue-phone {
+    --w: min(27vw, 41svh);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+  }
+  .s-venue :global(.phone) {
+    --slide: 0;
+  }
+  .s-venue[data-step='1'] :global(.phone) {
+    --slide: 1;
+  }
+  .s-venue[data-step='2'] :global(.phone) {
+    --slide: 2;
+  }
+  .lift {
+    position: absolute;
+    left: 6.5%;
+    width: 87%;
+    opacity: 0;
+    transform: none;
+    transition:
+      opacity 0.25s ease,
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lift :global(img) {
+    width: 100%;
+    border-radius: calc(var(--w) * 0.05);
+    box-shadow: 0 32px 64px rgb(60 0 27 / 0.26);
+  }
+  .s-venue[data-step='0'] .lift[data-i='0'],
+  .s-venue[data-step='1'] .lift[data-i='1'],
+  .s-venue[data-step='2'] .lift[data-i='2'] {
+    opacity: 1;
+    transform: translate(97%, -14%) scale(1.22);
+    transition-delay: 0.45s;
+  }
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps li {
+    position: absolute;
+    left: var(--edge);
+    bottom: var(--edge);
+    width: min(var(--col-4), 23vw);
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.35s ease,
+      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .s-venue[data-step='0'] li[data-i='0'],
+  .s-venue[data-step='1'] li[data-i='1'],
+  .s-venue[data-step='2'] li[data-i='2'] {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.2s;
+  }
+  h3 {
+    font-size: clamp(22px, 1.9vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+  .steps p {
+    margin-top: 12px;
+    font-size: var(--t-body);
+    line-height: 1.45;
+  }
+
+  /* ---------- Risk scale ---------- */
+  .s-score {
+    --len: 420svh;
+  }
+  .s-score .stage {
+    background-color: #e5e7eb;
+    color: #14090e;
+    transition:
+      background-color 0.45s ease,
+      color 0.45s ease;
+  }
+  .s-score[data-zone='1'] .stage { background-color: #fcd34d; }
+  .s-score[data-zone='2'] .stage { background-color: #eab308; }
+  .s-score[data-zone='3'] .stage { background-color: #d4628e; }
+  .s-score[data-zone='4'] .stage {
+    background-color: #bf0056;
+    color: #fff;
+  }
+  .s-score h2 {
+    position: absolute;
+    left: var(--edge);
+    top: var(--top);
+    width: 12em;
+    max-width: calc(100% - 2 * var(--edge));
+    font-size: clamp(32px, 3.6vw, 60px);
+    line-height: 1.02;
+  }
+  .score {
+    position: absolute;
+    right: var(--edge);
+    bottom: calc(var(--edge) + 80px);
+    font-size: min(41vw, 74svh);
+    font-weight: 500;
+    line-height: 0.74;
+    letter-spacing: -0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+  .meaning {
+    position: absolute;
+    left: var(--edge);
+    bottom: calc(var(--edge) + 80px);
+    font-size: var(--t-body);
+  }
+  .meaning b {
+    display: block;
+    margin-bottom: 8px;
+    font-size: clamp(32px, 3.6vw, 60px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  .ruler {
+    position: absolute;
+    inset: auto var(--edge) var(--edge);
+    height: 48px;
+  }
+  .ruler-track {
+    position: absolute;
+    inset: 22px 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .ruler-track i {
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.28;
+  }
+  .ruler input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .ruler input:active {
+    cursor: grabbing;
+  }
+  .ruler input::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 44px;
+    border: 0;
+    border-radius: 6px;
+    background: currentColor;
+  }
+  .ruler input::-moz-range-thumb {
+    width: 12px;
+    height: 44px;
+    border: 0;
+    border-radius: 6px;
+    background: currentColor;
+  }
+  .ruler input {
+    color: inherit;
+  }
+  .ruler input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+
+  /* ---------- Explainer versions ---------- */
+  .versions {
+    padding-top: var(--space-xl);
+  }
+  .versions h2 {
+    grid-column: 1 / -1;
+    margin-bottom: 48px;
+    font-size: clamp(32px, 3.6vw, 60px);
+    line-height: 1.02;
+  }
+  figure {
+    margin: 0;
+    transform: translateY(calc((0.5 - var(--p, 0.5)) * var(--d)));
+  }
+  figcaption {
+    margin-top: 32px;
+    max-width: 20em;
+    font-size: var(--t-body);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  figcaption b {
+    display: block;
+    margin-bottom: 8px;
+    font-size: clamp(32px, 3.6vw, 60px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+  .v1 {
+    --d: 0px;
+    grid-column: 1 / span 6;
+  }
+  .v2 {
+    --d: 160px;
+    grid-column: 7 / -1;
+  }
+
+  /* ---------- Home ---------- */
+  .s-home {
+    --len: 280svh;
+    --wipe: clamp(0, calc((var(--p, 0) - 0.16) * 1.5), 1);
+  }
+  .side {
+    position: absolute;
+    inset: 0;
+    background-color: #dcd8da;
+  }
+  .side.after {
+    background-color: #a30049;
+    color: #fff;
+    clip-path: inset(0 0 0 calc((1 - var(--wipe)) * 100%));
+  }
+  .side h2 {
+    position: absolute;
+    left: var(--edge);
+    top: var(--top);
+    font-size: clamp(56px, 11.5vw, 200px);
+    line-height: 0.84;
+    letter-spacing: -0.06em;
+  }
+  .side :global(.phone) {
+    --w: min(29vw, 40svh);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+  }
+  .side ul {
+    position: absolute;
+    right: var(--edge);
+    bottom: var(--edge);
+    display: grid;
+    gap: 24px;
+    width: var(--col-4);
+    max-width: 27vw;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-body);
+    line-height: 1.4;
+  }
+
+  /* ---------- AI search ---------- */
+  .s-ai {
+    --len: 320svh;
+    --cut: clamp(0, calc((var(--p, 0) - 0.3) * 2.4), 1);
+  }
+  .s-ai .stage {
+    background-color: #14090e;
+    color: #fff;
+  }
+  .s-ai h2 {
+    position: absolute;
+    z-index: 2;
+    left: var(--edge);
+    top: var(--top);
+    font-size: clamp(32px, 3.6vw, 60px);
+    line-height: 1.02;
+  }
+  .s-ai h2 span {
+    display: block;
+  }
+  .s-ai h2 span + span {
+    opacity: clamp(0, calc(var(--cut) * 6), 1);
+  }
+  .cut {
+    --w: min(31vw, 42svh);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--w);
+    translate: -50% -50%;
+  }
+  .piece.b {
+    position: absolute;
+    inset: 0;
+  }
+  .piece.a {
+    clip-path: polygon(-40% -20%, 140% -20%, 140% 36%, -40% 64%);
+    transform: translate(calc(var(--cut) * 27vw), calc(var(--cut) * -16svh)) rotate(calc(var(--cut) * 12deg));
+  }
+  .piece.b {
+    clip-path: polygon(-40% 64%, 140% 36%, 140% 130%, -40% 130%);
+    transform: translate(calc(var(--cut) * -27vw), calc(var(--cut) * 16svh)) rotate(calc(var(--cut) * 12deg));
+  }
+  .zero {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    opacity: clamp(0, calc(var(--cut) * 2.4 - 0.5), 1);
+    transform: scale(calc(0.7 + var(--cut) * 0.3));
+  }
+  .zero b {
+    font-size: min(38vw, 62svh);
+    font-weight: 500;
+    line-height: 0.78;
+    letter-spacing: -0.06em;
+  }
+  .zero span {
+    margin-top: 40px;
+    font-size: clamp(22px, 1.9vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  /* ---------- Products ---------- */
+  .sheets {
+    --q: calc(var(--p, 0) * 3);
+    background: #14090e;
+  }
+  .sheet {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-columns: calc(var(--edge) + var(--col-4) + var(--gap)) minmax(0, 1fr);
+    height: 100svh;
+    min-height: 560px;
+    overflow: clip;
+    border-radius: 40px 40px 0 0;
+    background-color: var(--bg);
+    color: #14090e;
+    transform-origin: 50% 0;
+    transform: scale(calc(1 - 0.07 * clamp(0, calc(var(--q) - var(--k)), 1)));
+  }
+  .sheet-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--top) var(--gap) var(--edge) var(--edge);
+  }
+  .sheet-text h2 {
+    font-size: clamp(40px, 4.6vw, 76px);
+  }
+  .sheet-text p {
+    max-width: 19em;
+    font-size: var(--t-body);
+    line-height: 1.45;
+  }
+  .shot {
+    align-self: end;
+    height: calc(100svh - var(--top));
+    overflow: hidden;
+    border-radius: 16px 0 0 0;
+    box-shadow: 0 32px 80px rgb(20 0 9 / 0.3);
+    transform: translateY(calc((1 - clamp(0, calc(var(--q) - var(--k) + 1), 1)) * 24%));
+  }
+  .shot :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .system {
+    color: #fff;
+  }
+  .counts {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 5svh;
+    margin: 0;
+    padding: 0 var(--edge) var(--edge) 0;
+  }
+  .counts div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .counts dd {
+    margin: 0;
+    font-size: min(22vw, 40svh);
+    font-weight: 500;
+    line-height: 0.76;
+    letter-spacing: -0.07em;
+  }
+  .counts dt {
+    font-size: clamp(22px, 1.9vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  /* ---------- Lessons ---------- */
+  .lessons {
+    padding-block: var(--space-xl) 48px;
+  }
+  .lessons h2 {
+    font-size: clamp(22px, 1.9vw, 30px);
+    letter-spacing: -0.03em;
+  }
+  .lessons .reveal {
+    margin-top: clamp(40px, 5vw, 80px);
+  }
+  .next {
+    margin-top: var(--space-xl);
+  }
+  .next a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    text-decoration: none;
+  }
+  .next span {
+    font-size: var(--t-body);
+    font-weight: 500;
+  }
+  .next b {
+    font-size: var(--t-hero);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+    transition: color 0.25s ease;
+  }
+  .next a:hover b {
+    color: var(--accent);
+  }
+
+  @media (min-width: 900px) {
+    .facts dl {
+      grid-column: 1 / span 9;
+      grid-template-columns: repeat(3, 1fr);
+      column-gap: var(--gap);
+    }
+    .links {
+      grid-column: 10 / -1;
+      flex-direction: column;
+      gap: 0;
+    }
+    .links a {
+      padding-block: 4px;
+    }
+    .versions h2 { grid-column: 1 / span 4; margin: 0; }
+    figure { --w: min(var(--col-4), 420px); }
+    .v1 { grid-column: 5 / span 4; }
+    .v2 { grid-column: 9 / -1; }
+  }
+
+  /* ---------- Phone and narrow windows ---------- */
+  @media (max-width: 899px) {
+    h1 { font-size: clamp(44px, min(15vw, 9.5svh), 112px); }
+    .line span { display: block; }
+    .hero-phone { --w: min(88vw, 51svh); --drop: 37svh; }
+    .hero-foot { display: none; }
+
+    .big { font-size: 27vw; }
+    .name { bottom: calc(24vw + 110px); }
+    .big small { min-height: 3.9em; margin-top: 16px; font-size: 15px; }
+    .half .name, .half .big { left: 20px; right: 8px; }
+
+    .s-venue h2, .s-score h2, .s-ai h2 { width: auto; right: var(--edge); }
+    .venue-phone { --w: min(52vw, 25svh); top: 49.5%; }
+    .s-venue[data-step='0'] .lift[data-i='0'],
+    .s-venue[data-step='1'] .lift[data-i='1'],
+    .s-venue[data-step='2'] .lift[data-i='2'] { transform: translate(0, -6%) scale(1.36); }
+    .steps li { right: var(--edge); width: auto; }
+
+    .score { left: var(--edge); right: auto; bottom: 35svh; font-size: min(52vw, 46svh); }
+    .meaning { bottom: calc(var(--edge) + 72px); }
+
+    figure { --w: calc(50vw - var(--edge) - var(--gap) / 2); --d: 0px !important; }
+    figcaption { font-size: 15px; margin-top: 20px; }
+
+    .side h2 { font-size: 21vw; }
+    .side :global(.phone) { --w: min(50vw, 23svh); top: 48.5%; }
+    .side ul { left: var(--edge); gap: 10px; width: auto; max-width: none; font-size: 15px; }
+
+    .cut { --w: min(56vw, 31svh); }
+    .piece.a { transform: translate(calc(var(--cut) * 50vw), calc(var(--cut) * -3svh)) rotate(calc(var(--cut) * 12deg)); }
+    .piece.b { transform: translate(calc(var(--cut) * -50vw), calc(var(--cut) * 19svh)) rotate(calc(var(--cut) * 12deg)); }
+    .zero b { font-size: 56vw; }
+
+    .sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); border-radius: 28px 28px 0 0; }
+    .sheet-text { gap: 16px; padding: var(--top) var(--edge) 32px; }
+    .shot { width: calc(100% - var(--edge)); height: 100%; margin-left: var(--edge); }
+    .counts { padding: 0 var(--edge) var(--edge); }
+    .counts dd { font-size: 34vw; }
+    .counts div { flex-direction: column; gap: 12px; }
+  }
+
+  /* Calm version: no tilting, sliding or word reveals. Scenes still change as you scroll. */
+  @media (prefers-reduced-motion: reduce) {
+    .s-hero { --p: 0 !important; --len: 100svh; }
+    .reveal { --p: 1 !important; }
+    figure { transform: none; }
+    .shot, .sheet { transform: none; }
   }
 </style>
