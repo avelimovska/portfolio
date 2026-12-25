@@ -140,6 +140,7 @@ p {
 /* The home page is wider than the cases, so the project panels have room. */
 body.home {
   --wrap: 1320px;
+  --panel-radius: 20px;
 }
 
 /* Smooth change between the home page and the cases (see the script in Base.astro). */

@@ -3,12 +3,10 @@
 // --e (0 → 1, set by the script in index.astro) moves the screens into place as the panel arrives.
 import { Image } from 'astro:assets';
 import type { Project } from '../data/projects';
-import golerPhone from '../assets/goler-shots/home-after-phone.png';
-import golerHub from '../assets/goler-shots/hub-main.png';
+import golerPhones from '../assets/goler-shots/cover-phones.png';
 import reportCover from '../assets/png-report/page-1.png';
 import reportSpread from '../assets/png-report/spread-6-7.png';
 import dueOverview from '../assets/duebook/overview.png';
-import dueDraft from '../assets/duebook/drafts.png';
 
 interface Props {
   project: Project;
@@ -16,30 +14,19 @@ interface Props {
 const { project } = Astro.props;
 const href = `${import.meta.env.BASE_URL}work/${project.slug}/`;
 
+// One object per project, shown whole.
 const shots = {
-  goler: {
-    back: golerHub,
-    backAlt: 'Goler dashboard for venue owners, with risk and quality signals',
-    front: golerPhone,
-    frontAlt: 'Goler app home screen with venue search',
-  },
-  'png-report': {
-    back: reportSpread,
-    backAlt: 'Report spread: 2.3% of crime was reported to the police, with charts',
-    front: reportCover,
-    frontAlt: 'Report cover with a map of crime hot spots',
-  },
-  duebook: {
-    back: dueOverview,
-    backAlt: 'Duebook overview: three invoices need you today',
-    front: dueDraft,
-    frontAlt: 'Duebook drafts: emails ready to check',
-  },
+  goler: [{ src: golerPhones, alt: 'Goler app: home, venue search and review analysis' }],
+  'png-report': [
+    { src: reportSpread, alt: 'Report spread: 2.3% of crime was reported to the police, with charts' },
+    { src: reportCover, alt: 'Report cover with a map of crime hot spots' },
+  ],
+  duebook: [{ src: dueOverview, alt: 'Duebook overview: three invoices need you today' }],
 }[project.slug]!;
 ---
 
 <article class="panel" data-panel>
-  <a class:list={['inner', `is-${project.slug}`]} href={href} data-case style={`--tint:${project.tint}`}>
+  <a class:list={['inner', `is-${project.slug}`]} href={href} data-case>
     <div class="text">
       <h3 class="display">{project.title}</h3>
       <p class="summary">{project.summary}</p>
@@ -55,8 +42,9 @@ const shots = {
       </span>
     </div>
     <div class="visual">
-      <div class="back"><Image src={shots.back} alt={shots.backAlt} widths={[640, 1100, 1700]} sizes="(max-width: 899px) 110vw, 850px" /></div>
-      <div class="front"><Image src={shots.front} alt={shots.frontAlt} widths={[320, 612, 1100]} sizes="(max-width: 899px) 60vw, 550px" /></div>
+      <div class="object">
+        {shots.map((s) => <Image src={s.src} alt={s.alt} widths={[640, 1100, 1700]} sizes="(max-width: 899px) 90vw, 760px" />)}
+      </div>
     </div>
   </a>
 </article>
@@ -71,12 +59,17 @@ const shots = {
     display: grid;
     height: 100%;
     overflow: hidden;
-    border-radius: 32px;
-    background: var(--tint);
-    color: #17181c;
+    border-radius: var(--panel-radius);
+    background: var(--surface);
+    color: var(--ink);
     text-decoration: none;
     transform: scale(calc(1 - var(--c) * 0.05));
     transform-origin: 50% 0;
+    /* keeps the edge readable when one grey panel slides over another */
+    border: 1px solid var(--line);
+  }
+  .inner > * {
+    opacity: calc(1 - var(--c) * 0.8);
   }
   .text {
     display: flex;
@@ -97,7 +90,7 @@ const shots = {
   }
   .meta {
     margin-top: 16px;
-    color: rgb(23 24 28 / 0.68);
+    color: var(--ink-2);
     font-size: 14px;
   }
   .more {
@@ -107,8 +100,8 @@ const shots = {
     margin-top: 24px;
     padding: 12px 20px;
     border-radius: 999px;
-    background: #17181c;
-    color: #fff;
+    background: var(--ink);
+    color: var(--bg);
     font-size: 15px;
     font-weight: 600;
   }
@@ -120,78 +113,54 @@ const shots = {
   }
 
   .visual {
-    position: relative;
-    min-height: clamp(340px, 62vw, 560px);
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 40px 24px 32px;
   }
-  .back,
-  .front {
-    position: absolute;
+  .object {
+    position: relative;
+    width: 100%;
+    transform: translateY(calc((1 - var(--e)) * 80px));
+  }
+  .object :global(img) {
+    width: 100%;
+    height: auto;
     transition: translate 0.7s var(--ease);
   }
-  .back :global(img),
-  .front :global(img) {
-    width: 100%;
+  .is-goler .object {
+    max-width: 600px;
   }
-
-  /* Dashboard behind, phone in front */
-  .is-goler .back {
-    top: 12%;
-    left: 16%;
-    width: 112%;
-    transform: translateX(calc((1 - var(--e)) * 24%));
+  .is-duebook .object {
+    max-width: 660px;
   }
-  .is-goler .back :global(img) {
+  .is-duebook :global(img) {
     border-radius: 12px;
-    box-shadow: 0 30px 60px -24px rgb(80 10 45 / 0.4);
-  }
-  .is-goler .front {
-    top: 22%;
-    left: 4%;
-    width: 40%;
-    filter: drop-shadow(0 24px 32px rgb(80 10 45 / 0.28));
-    transform: translateY(calc((1 - var(--e)) * 45%));
+    box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.35);
   }
 
   /* The spread slides out from under the cover */
-  .is-png-report .front {
-    z-index: 1;
-    top: 13%;
-    left: 4%;
-    width: 42%;
+  .is-png-report .object {
+    max-width: 760px;
+    aspect-ratio: 760 / 430;
   }
-  .is-png-report .back {
-    top: 22%;
-    left: 45%;
-    width: 86%;
-    transform: translateX(calc((1 - var(--e)) * -48%));
+  .is-png-report :global(img) {
+    position: absolute;
+    bottom: 0;
+    box-shadow: 0 0 0 1px rgb(128 128 128 / 0.18), 0 24px 60px -28px rgb(0 0 0 / 0.45);
   }
-  .is-png-report .back :global(img),
-  .is-png-report .front :global(img) {
-    box-shadow: 0 24px 50px -20px rgb(70 55 0 / 0.4);
+  .is-png-report :global(img:first-child) {
+    left: 37%;
+    width: 63%;
+    transform: translateX(calc((1 - var(--e)) * -56%));
   }
-
-  /* Overview behind, the prepared email in front */
-  .is-duebook .back {
-    top: 10%;
-    left: 4%;
-    width: 108%;
-  }
-  .is-duebook .front {
-    top: 54%;
-    left: 26%;
-    width: 88%;
-    transform: translateY(calc((1 - var(--e)) * 50%));
-  }
-  .is-duebook .back :global(img),
-  .is-duebook .front :global(img) {
-    border-radius: 12px;
-    box-shadow: 0 30px 60px -20px rgb(20 50 95 / 0.35);
+  .is-png-report :global(img:last-child) {
+    left: 0;
+    width: 40%;
   }
 
   @media (hover: hover) {
-    .inner:hover .front { translate: 0 -10px; }
-    .inner:hover .back { translate: 8px 0; }
-    .is-png-report:hover .front { translate: -8px 0; }
+    .inner:hover .object :global(img) { translate: 0 -8px; }
   }
 
   @media (min-width: 900px) {
@@ -209,7 +178,7 @@ const shots = {
       height: 640px;
     }
     .visual {
-      min-height: 0;
+      padding: 40px clamp(24px, 3vw, 48px);
     }
   }
   /* Stacking needs a screen that fits the whole panel. */
@@ -218,6 +187,12 @@ const shots = {
       position: sticky;
       top: 80px;
       height: min(calc(100svh - 104px), 760px);
+    }
+    .is-goler .object {
+      max-width: min(600px, calc((100svh - 190px) * 1.02));
+    }
+    .is-duebook .object {
+      max-width: min(660px, calc((100svh - 190px) * 1.21));
     }
   }
 </style>

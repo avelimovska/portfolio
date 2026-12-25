@@ -10,8 +10,6 @@ export type Project = {
   role: string;
   platforms: string;
   year: string;
-  // Soft background of the tile and the panel. All tints share one lightness, so the projects sit together.
-  tint: string;
 };
 
 export const projects: Project[] = [
@@ -23,7 +21,6 @@ export const projects: Project[] = [
     role: 'Product Designer',
     platforms: 'iOS · Android · Web',
     year: '2026',
-    tint: '#F8D9E5',
   },
   {
     slug: 'png-report',
@@ -33,7 +30,6 @@ export const projects: Project[] = [
     role: 'Information Designer',
     platforms: 'Print · Report and factsheet',
     year: '2026',
-    tint: '#FBE9A6',
   },
   {
     slug: 'duebook',
@@ -43,6 +39,5 @@ export const projects: Project[] = [
     role: 'Product Designer',
     platforms: 'Web · Self-initiated concept',
     year: '2026',
-    tint: '#CFE1F5',
   },
 ];

@@ -1,5 +1,6 @@
 ---
-// One tile of the strip on the first screen: a small working piece of the project, drawn in HTML.
+// One tile of the strip on the first screen: a small piece of the project, drawn in HTML.
+// All pieces share one card and stay black and grey; the project's own color appears on hover.
 import type { Project } from '../data/projects';
 
 interface Props {
@@ -7,64 +8,44 @@ interface Props {
 }
 const { project } = Astro.props;
 const href = `${import.meta.env.BASE_URL}work/${project.slug}/`;
+
 const names: Record<string, string> = { 'png-report': 'Crime report' };
 ---
 
-<a class="tile" href={href} data-case style={`--tint:${project.tint}`}>
-  <div class="piece" aria-hidden="true">
+<a class="tile" href={href} data-case>
+  <span class="stage" aria-hidden="true">
     {
       project.slug === 'goler' && (
-        <div class="goler">
-          <div class="card">
-            <div class="scores">
-              <span class="risk">
-                <b data-count="64">64</b> Risk
-              </span>
-              <span class="quality">
-                Quality <b data-count="71">71</b>
-              </span>
-            </div>
-            <div class="track">
-              <i class="r" />
-              <i class="q" />
-            </div>
-          </div>
-          <div class="card verdict">
-            <b>NO-GO:</b> The khachapuri is praised, but recent reviews keep mentioning stomach problems after seafood
-            dishes.
-          </div>
-        </div>
+        <span class="card" style="--accent:#bf0056">
+          <span class="top"><span>Risk</span><span>Quality</span></span>
+          <span class="figure display"><span data-count="64">64</span><span data-count="71">71</span></span>
+          <span class="bar"><i style="left:18%;width:32%" /><i class="second" style="left:50%;width:35.5%" /></span>
+          <span class="text">No-go: recent reviews keep mentioning stomach problems.</span>
+        </span>
       )
     }
     {
       project.slug === 'png-report' && (
-        <div class="report">
-          <p class="big">
-            <span>2.3%</span>
-          </p>
-          <p class="note">of all crime documented by respondents in the 2005 Lae survey was reported to the police.</p>
-        </div>
+        <span class="card" style="--accent:#ffd200">
+          <span class="top"><span>Reported to the police</span></span>
+          <span class="figure display"><span><span data-count="2.3">2.3</span>%</span></span>
+          <span class="bar"><i style="left:0;width:2.3%" /></span>
+          <span class="text">of all crime documented in the 2005 survey in Lae.</span>
+        </span>
       )
     }
     {
       project.slug === 'duebook' && (
-        <div class="card due">
-          <p class="who">Alder Shipping</p>
-          <p class="sum">
-            €<span data-count="18400">18,400</span>
-          </p>
-          <p class="late">
-            <span class="bars">
-              <i /><i /><i /><i />
-            </span>
-            64 days overdue
-          </p>
-          <span class="action">Check the email</span>
-        </div>
+        <span class="card" style="--accent:#a8234a">
+          <span class="top"><span>Alder Shipping</span></span>
+          <span class="figure display"><span>€<span data-count="18400">18,400</span></span></span>
+          <span class="bar parts"><i style="left:0;width:75%" /></span>
+          <span class="text"><b>64 days overdue.</b> Promised to pay by 11 December.</span>
+        </span>
       )
     }
-  </div>
-  <span class="label">
+  </span>
+  <span class="name">
     {names[project.slug] ?? project.title}
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
       <path d="M3.5 9h11M10 4.5 14.5 9 10 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -75,243 +56,117 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
 <style>
   .tile {
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-    position: relative;
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
     min-width: 0;
-    overflow: hidden;
-    border-radius: 24px;
-    background: var(--tint);
-    color: #17181c;
+    padding: 24px 24px 20px;
+    border-radius: var(--panel-radius);
+    background: var(--surface);
+    color: var(--ink);
     text-decoration: none;
-    transition: flex-grow 0.7s var(--ease);
   }
-  .piece {
+  .name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .name svg {
+    transition: transform 0.4s var(--ease);
+  }
+  .stage {
     display: grid;
     flex: 1;
     place-items: center;
-    padding: 28px 24px 8px;
-    /* --rx and --ry follow the pointer, see index.astro */
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition: transform 0.7s var(--ease);
-  }
-  .label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px 20px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .label svg {
-    transition: transform 0.4s var(--ease);
+    padding-bottom: 20px;
   }
   .card {
-    border-radius: 16px;
-    background: #fff;
-    box-shadow: 0 12px 32px -12px rgb(23 24 28 / 0.18);
-  }
-  .piece b {
-    font-weight: 700;
-  }
-
-  /* Goler: the score card and the verdict */
-  .goler {
+    display: block;
     width: 100%;
-    max-width: 330px;
+    max-width: 320px;
+    padding: 20px 22px;
+    border-radius: 14px;
+    background: #fff;
+    color: #0b0b0c;
+    box-shadow: 0 16px 40px -24px rgb(0 0 0 / 0.3);
+    transition: transform 0.6s var(--ease);
   }
-  .goler .card {
-    padding: 16px 18px;
-  }
-  .scores {
+  .top,
+  .figure {
     display: flex;
     justify-content: space-between;
-    font-size: 15px;
-    font-weight: 600;
+  }
+  .top {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .figure {
+    margin-top: 6px;
+    font-size: 48px;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
   }
-  .scores b {
-    font-size: 24px;
-    letter-spacing: -0.02em;
-  }
-  .risk,
-  .verdict b {
-    color: #bf0056;
-  }
-  .quality {
-    color: #916a00;
-  }
-  .track {
+  .bar {
     position: relative;
     height: 8px;
-    margin-top: 10px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #f1f1ee;
+    display: block;
+    margin-top: 14px;
+    background: #e7e7ea;
   }
-  .track i {
+  .bar i {
     position: absolute;
     inset-block: 0;
-  }
-  .track .r {
-    right: 50%;
-    width: 32%;
-    background: #bf0056;
-    transform-origin: right;
-  }
-  .track .q {
-    left: 50%;
-    width: 35.5%;
-    background: #eab308;
+    background: #0b0b0c;
     transform-origin: left;
-  }
-  .goler .verdict {
-    position: relative;
-    margin: 10px -8px 0 24px;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  /* Report: the key figure under a marker */
-  .report {
-    max-width: 290px;
-  }
-  .report p {
-    margin: 0;
-  }
-  .big {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-size: clamp(104px, 10vw, 150px);
-    font-weight: 700;
-    line-height: 0.86;
-    letter-spacing: -0.02em;
-  }
-  .big span {
-    position: relative;
-    display: inline-block;
-    isolation: isolate;
-  }
-  .big span::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 54% -4% 2% -4%;
-    background: #ffd200;
-    transform-origin: left;
-  }
-  .report .note {
-    margin-top: 16px;
-    font-family: 'Newsreader', serif;
-    font-size: 16px;
-    line-height: 1.35;
-  }
-
-  /* Duebook: the first invoice of the day */
-  .due {
-    width: 100%;
-    max-width: 280px;
-    padding: 20px 22px 22px;
-  }
-  .due p {
-    margin: 0;
-  }
-  .who {
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .sum {
-    margin-top: 2px !important;
-    font-size: 42px;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-  }
-  .late {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: #a8234a;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .bars {
-    display: flex;
-    gap: 3px;
-  }
-  .bars i {
-    width: 7px;
-    height: 16px;
-    border-radius: 1.5px;
-    background: #a8234a;
-  }
-  .bars i:last-child {
-    background: #e2e8f0;
-  }
-  .action {
-    display: inline-block;
-    margin-top: 16px;
-    padding: 9px 16px;
-    border-radius: 8px;
-    background: #1769c9;
-    color: #fff;
-    font-size: 14px;
-    font-weight: 600;
     transition: background 0.3s ease;
   }
-
-  @media (hover: hover) and (min-width: 900px) {
-    .tile:hover,
-    .tile:focus-visible {
-      flex-grow: 1.35;
-    }
-    .tile:hover .piece {
-      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.05);
-      transition-duration: 0.25s;
-    }
-    .tile:hover .label svg {
-      transform: translateX(4px);
-    }
-    .tile:hover .action {
-      background: #0f4f9b;
-    }
+  .bar .second {
+    background: #9a9aa1;
+  }
+  /* Four steps, as in the product */
+  .bar.parts {
+    mask: repeating-linear-gradient(90deg, #000 0 calc(25% - 3px), transparent calc(25% - 3px) 25%);
+  }
+  .text {
+    display: block;
+    min-height: 2.9em;
+    margin-top: 14px;
+    color: #5f5f66;
+    font-size: 14px;
+    line-height: 1.45;
+    text-wrap: pretty;
   }
 
+  @media (hover: hover) {
+    .tile:hover .bar i,
+    .tile:focus-visible .bar i {
+      background: var(--accent);
+    }
+    .tile:hover .bar .second {
+      background: #eab308;
+    }
+    .tile:hover .card {
+      transform: translateY(-6px);
+    }
+    .tile:hover .name svg {
+      transform: translateX(4px);
+    }
+  }
   @media (max-width: 899px) {
     .tile {
-      flex: 0 0 min(82vw, 360px);
+      flex: 0 0 min(78vw, 340px);
       scroll-snap-align: center;
     }
   }
-
-  /* First load: the pieces assemble themselves. */
   @media (prefers-reduced-motion: no-preference) {
-    .track i,
-    .big span::before {
-      animation: grow 1.1s var(--ease) 0.95s backwards;
-    }
-    .verdict {
-      animation: pop 0.7s var(--ease) 1.5s backwards;
-    }
-    .big span::before {
-      animation-delay: 1.15s;
-    }
-    .bars i {
-      animation: pop 0.4s var(--ease) backwards;
-      animation-delay: calc(1.3s + var(--n, 0) * 0.12s);
-    }
-    .bars i:nth-child(2) { --n: 1; }
-    .bars i:nth-child(3) { --n: 2; }
-    .bars i:nth-child(4) { --n: 3; }
-    .action {
-      animation: pop 0.6s var(--ease) 1.8s backwards;
+    .bar i {
+      animation: grow 1.2s var(--ease) 0.9s backwards;
     }
     @keyframes grow {
       from { transform: scaleX(0); }
-    }
-    @keyframes pop {
-      from { opacity: 0; transform: translateY(12px); }
     }
   }
 </style>
