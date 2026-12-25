@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import BackToTop from '../components/BackToTop.astro';
 import { profile } from '../data/profile';
+import { resumeTag as ResumeTag, resumeAttrs } from '../data/resume';
 
 interface Props {
   title?: string;
@@ -74,8 +75,8 @@ const { links } = profile;
             <>
             <a class="name" href={base}>{profile.name}</a>
             <nav>
-              <a href={`${base}#work`}>Work</a>
-              <a href={`${base}#about`}>About</a>
+              <a class="section" href={`${base}#work`}>Work</a>
+              <a class="section" href={`${base}#about`}>About</a>
               {links.email && <a href={`${base}#contact`}>Contact</a>}
               <button class="theme" type="button" aria-label="Switch between light and dark">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -83,6 +84,12 @@ const { links } = profile;
                   <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
                 </svg>
               </button>
+              <ResumeTag class="resume" title="Download resume" {...resumeAttrs}>
+                <span aria-live="polite">Resume</span>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </ResumeTag>
             </nav>
             </>
           )
@@ -112,6 +119,22 @@ const { links } = profile;
     {theme && <BackToTop />}
 
     <script is:inline>
+      // The resume is not on the site yet: a click says so for two seconds.
+      document.querySelectorAll('[data-soon]').forEach((b) => {
+        const label = b.querySelector('span');
+        const icon = b.querySelector('svg');
+        const text = label.textContent;
+        let timer;
+        b.addEventListener('click', () => {
+          label.textContent = 'Coming soon';
+          icon.style.display = 'none';
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            label.textContent = text;
+            icon.style.display = '';
+          }, 2000);
+        });
+      });
       document.querySelector('.theme')?.addEventListener('click', (e) => {
         const root = document.documentElement;
         const current =
@@ -196,6 +219,22 @@ const { links } = profile;
   .theme:hover {
     color: var(--ink);
   }
+  nav .resume,
+  nav .resume:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: -8px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
   .site-footer {
     border-top: 1px solid var(--line);
   }
@@ -222,6 +261,15 @@ const { links } = profile;
   @media (max-width: 640px) {
     nav {
       gap: 20px;
+    }
+    /* No room for everything on a phone: the resume matters more than links to the sections below. */
+    nav .section {
+      display: none;
+    }
+  }
+  @media (max-width: 384px) {
+    nav a:not(.resume) {
+      display: none;
     }
   }
 </style>

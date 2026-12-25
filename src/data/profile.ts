@@ -22,7 +22,9 @@ export const profile = {
     email: 'avelimovska@gmail.com', // e.g. 'anna@example.com'
     linkedin: 'https://www.linkedin.com/in/annavel/', // full URL
     behance: '', // full URL
-    cv: '', // e.g. '/Anna-Velimovska-CV.pdf' (put the file in /public)
+    // Resume: save the PDF as public/Anna-Velimovska-Resume.pdf and the buttons download it.
+    // To update it, replace that file. Without the file the buttons say "Coming soon".
+    resume: 'Anna-Velimovska-Resume.pdf',
   },
 
   facts: [
