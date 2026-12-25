@@ -1,0 +1,67 @@
+---
+// The reasoning behind one design decision, as short labelled notes in a row.
+// `todo` marks what is still missing. It is only rendered when PUBLIC_DRAFT=1, so it never reaches the live site.
+interface Props {
+  notes: { label: string; text: string }[];
+  todo?: string[];
+}
+const { notes, todo = [] } = Astro.props;
+const draft = import.meta.env.PUBLIC_DRAFT === '1';
+---
+
+{
+  notes.length > 0 && (
+    <dl class="notes" style={`--n:${notes.length}`}>
+      {notes.map((n) => <div><dt>{n.label}</dt><dd>{n.text}</dd></div>)}
+    </dl>
+  )
+}
+{
+  draft && todo.length > 0 && (
+    <div class="todo">
+      <p>Draft note for Anya, not shown on the live page</p>
+      <ul>{todo.map((t) => <li>{t}</li>)}</ul>
+    </div>
+  )
+}
+
+<style>
+  .notes {
+    display: grid;
+    gap: 28px;
+    margin: 0;
+  }
+  dt {
+    padding-top: 16px;
+    border-top: 1px solid var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  dd {
+    margin: 8px 0 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .todo {
+    padding: 18px 22px;
+    border: 1.5px dashed #b45309;
+    border-radius: 12px;
+    background: #fffbeb;
+    color: #78350f;
+    font-size: 15px;
+  }
+  .todo p {
+    font-weight: 600;
+  }
+  .todo ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  @media (min-width: 860px) {
+    .notes {
+      grid-template-columns: repeat(var(--n), 1fr);
+      gap: 32px;
+    }
+  }
+</style>
