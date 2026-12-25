@@ -38,8 +38,30 @@ const { links } = profile;
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
     </script>
+    <!-- Page transition: a project's panel on the home page grows into the first screen of its case. -->
+    <script is:inline>
+      (() => {
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.bottom > 0 && r.top < innerHeight;
+        };
+        const mark = (transition, otherUrl) => {
+          if (!transition) return;
+          const url = (otherUrl || '').split('#')[0];
+          const el =
+            document.querySelector('body.project .hero') ||
+            [...document.querySelectorAll('[data-case]')].find((a) => a.href === url && visible(a));
+          if (!el) return;
+          el.style.viewTransitionName = 'case';
+          const clear = () => (el.style.viewTransitionName = '');
+          transition.finished.then(clear, clear);
+        };
+        addEventListener('pageswap', (e) => mark(e.viewTransition, e.activation?.entry?.url));
+        addEventListener('pagereveal', (e) => mark(e.viewTransition, window.navigation?.activation?.from?.url));
+      })();
+    </script>
   </head>
-  <body class:list={[theme && `project theme-${theme}`]}>
+  <body class:list={[theme ? `project theme-${theme}` : 'home']}>
     <header class="site-header">
       <div class="wrap bar">
         {
@@ -48,6 +70,8 @@ const { links } = profile;
               ← Portfolio
             </a>
           ) : (
+            <>
+            <a class="name" href={base}>{profile.name}</a>
             <nav>
               <a href={`${base}#work`}>Work</a>
               <a href={`${base}#about`}>About</a>
@@ -59,6 +83,7 @@ const { links } = profile;
                 </svg>
               </button>
             </nav>
+            </>
           )
         }
       </div>
@@ -130,6 +155,13 @@ const { links } = profile;
   nav a:hover,
   .back-home:hover {
     color: var(--ink);
+  }
+  .name {
+    margin-right: auto;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-decoration: none;
   }
   .back-home {
     margin-right: auto;

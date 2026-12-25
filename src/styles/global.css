@@ -137,6 +137,31 @@ p {
   outline-offset: 3px;
 }
 
+/* The home page is wider than the cases, so the project panels have room. */
+body.home {
+  --wrap: 1320px;
+}
+
+/* Smooth change between the home page and the cases (see the script in Base.astro). */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+::view-transition-old(case),
+::view-transition-new(case) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 @media (max-width: 640px) {
   :root {
     --gutter: 16px;

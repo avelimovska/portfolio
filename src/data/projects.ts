@@ -1,11 +1,7 @@
-import type { ImageMetadata } from 'astro';
-import golerCover from '../assets/goler-shots/card.png';
-import pngCover from '../assets/png-report/card.png';
-import duebookCover from '../assets/duebook/card.png';
-
 // Each project gets a card on the home page and its own page at /work/<slug>.
 // Add a new project here and create src/pages/work/<slug>.astro.
-// Projects are shown as equal cards, two per row, in this order.
+// The home page shows them in this order: a tile in the hero and a full-width panel below.
+// The pictures for each panel live in src/components/ProjectPanel.astro.
 
 export type Project = {
   slug: string;
@@ -14,12 +10,8 @@ export type Project = {
   role: string;
   platforms: string;
   year: string;
-  cover: ImageMetadata;
-  // Alt text for the cover image on the card.
-  coverAlt?: string;
-  // Background behind the cover image, taken from the project's own palette.
-  accent: string;
-  accentInk: string;
+  // Soft background of the tile and the panel. All tints share one lightness, so the projects sit together.
+  tint: string;
 };
 
 export const projects: Project[] = [
@@ -31,23 +23,17 @@ export const projects: Project[] = [
     role: 'Product Designer',
     platforms: 'iOS · Android · Web',
     year: '2026',
-    cover: golerCover,
-    coverAlt: 'Goler: the waiter character with a venue screen, the Risk and Quality scores and a NO-GO verdict',
-    accent: '#BF0056',
-    accentInk: '#161616',
+    tint: '#F8D9E5',
   },
   {
     slug: 'png-report',
     title: 'Crime and violence in Papua New Guinea',
     summary:
-      'Redesign of a World Bank paper on crime in Papua New Guinea: a 10-page report and a 3-page factsheet.',
+      'An unofficial redesign concept: a 36-page World Bank paper turned into a 10-page report and a 3-page factsheet.',
     role: 'Information Designer',
     platforms: 'Print · Report and factsheet',
     year: '2026',
-    cover: pngCover,
-    coverAlt: 'Redesigned report cover with a map of crime hot spots, and the 2.3% spread',
-    accent: '#FFD200',
-    accentInk: '#161616',
+    tint: '#FBE9A6',
   },
   {
     slug: 'duebook',
@@ -57,9 +43,6 @@ export const projects: Project[] = [
     role: 'Product Designer',
     platforms: 'Web · Self-initiated concept',
     year: '2026',
-    cover: duebookCover,
-    coverAlt: 'Duebook: a smiling client with an empty wallet says “We’ll pay it by Friday!” next to an invoice 64 days overdue',
-    accent: '#B4D0EE',
-    accentInk: '#14202E',
+    tint: '#CFE1F5',
   },
 ];
