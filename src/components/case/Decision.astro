@@ -1,12 +1,9 @@
 ---
 // The reasoning behind one design decision, as short labelled notes in a row.
-// `todo` marks what is still missing. It is only rendered when PUBLIC_DRAFT=1, so it never reaches the live site.
 interface Props {
   notes: { label: string; text: string }[];
-  todo?: string[];
 }
-const { notes, todo = [] } = Astro.props;
-const draft = import.meta.env.PUBLIC_DRAFT === '1';
+const { notes } = Astro.props;
 ---
 
 {
@@ -14,14 +11,6 @@ const draft = import.meta.env.PUBLIC_DRAFT === '1';
     <dl class="notes" style={`--n:${notes.length}`}>
       {notes.map((n) => <div><dt>{n.label}</dt><dd>{n.text}</dd></div>)}
     </dl>
-  )
-}
-{
-  draft && todo.length > 0 && (
-    <div class="todo">
-      <p>Draft note for Anya, not shown on the live page</p>
-      <ul>{todo.map((t) => <li>{t}</li>)}</ul>
-    </div>
   )
 }
 
@@ -42,21 +31,6 @@ const draft = import.meta.env.PUBLIC_DRAFT === '1';
     font-size: 16px;
     line-height: 1.6;
     color: var(--ink-2);
-  }
-  .todo {
-    padding: 18px 22px;
-    border: 1.5px dashed #b45309;
-    border-radius: 12px;
-    background: #fffbeb;
-    color: #78350f;
-    font-size: 15px;
-  }
-  .todo p {
-    font-weight: 600;
-  }
-  .todo ul {
-    margin: 8px 0 0;
-    padding-left: 20px;
   }
   @media (min-width: 860px) {
     .notes {
