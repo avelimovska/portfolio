@@ -1,11 +1,18 @@
 ---
-// Full-width project panel on the home page. Panels stack over each other while scrolling;
-// --e (0 → 1, set by the script in index.astro) moves the screens into place as the panel arrives.
+// Full-width project panel on the home page. Panels stack over each other while scrolling.
+// The script in index.astro sets, from the scroll position:
+//   --p  0 → 1  the work puts itself together
+//   --w  0 → 1  the panel opens from the width of a hero tile to full width
+//   --c  0 → 1  how far the next panel covers this one
+// Without the script everything stays at the final state.
 import { Image } from 'astro:assets';
 import type { Project } from '../data/projects';
 import golerPhones from '../assets/goler-shots/cover-phones.png';
+import golerHome from '../assets/goler-shots/home-after-phone.png';
 import reportCover from '../assets/png-report/page-1.png';
 import reportSpread from '../assets/png-report/spread-6-7.png';
+import reportSheetA from '../assets/png-report/spread-4-5.png';
+import reportSheetB from '../assets/png-report/spread-8-9.png';
 import dueOverview from '../assets/duebook/overview.png';
 
 interface Props {
@@ -14,19 +21,28 @@ interface Props {
 const { project } = Astro.props;
 const href = `${import.meta.env.BASE_URL}work/${project.slug}/`;
 
-// One object per project, shown whole.
-const shots = {
-  goler: [{ src: golerPhones, alt: 'Goler app: home, venue search and review analysis' }],
-  'png-report': [
-    { src: reportSpread, alt: 'Report spread: 2.3% of crime was reported to the police, with charts' },
-    { src: reportCover, alt: 'Report cover with a map of crime hot spots' },
-  ],
-  duebook: [{ src: dueOverview, alt: 'Duebook overview: three invoices need you today' }],
-}[project.slug]!;
+const slug = project.slug;
+
+// Parts of the Duebook screen, in the order they appear: top, right, bottom, left edge in % of the image.
+const parts = [
+  [0, 0, 5.6, 0],
+  [8, 0, 15.8, 0],
+  [17, 36.4, 30.5, 3],
+  [30.5, 36.4, 43.8, 3],
+  [43.8, 36.4, 57.4, 3],
+  [17, 3, 45.6, 65.3],
+  [59, 0, 65, 0],
+  [65.6, 74.3, 100, 0],
+  [65.6, 50.6, 100, 26.6],
+  [65.6, 26.8, 100, 50.4],
+  [65.6, 0, 100, 74.2],
+].map(([t, r, b, l]) => `inset(${t}% ${r}% ${100 - b}% ${l}%)`);
+
+const wide = { widths: [640, 1100, 1700], sizes: '(max-width: 899px) 90vw, 760px' };
 ---
 
 <article class="panel" data-panel>
-  <a class:list={['inner', `is-${project.slug}`]} href={href} data-case>
+  <a class="inner" href={href} data-case>
     <div class="text">
       <h3 class="display">{project.title}</h3>
       <p class="summary">{project.summary}</p>
@@ -42,17 +58,48 @@ const shots = {
       </span>
     </div>
     <div class="visual">
-      <div class="object">
-        {shots.map((s) => <Image src={s.src} alt={s.alt} widths={[640, 1100, 1700]} sizes="(max-width: 899px) 90vw, 760px" />)}
-      </div>
+      {
+        slug === 'goler' && (
+          <div class="object phones">
+            <div class="left"><Image src={golerPhones} alt="Goler app: home, venue search and review analysis" {...wide} /></div>
+            <div class="right"><Image src={golerPhones} alt="" {...wide} /></div>
+            <div class="shade"><Image src={golerPhones} alt="" {...wide} /></div>
+            <div class="center"><Image src={golerHome} alt="" widths={[320, 612]} sizes="260px" /></div>
+          </div>
+        )
+      }
+      {
+        slug === 'png-report' && (
+          <div class="object report">
+            <div class="sheet" style="--turn:7deg"><Image src={reportSheetB} alt="" {...wide} /></div>
+            <div class="sheet" style="--turn:3.5deg"><Image src={reportSheetA} alt="" {...wide} /></div>
+            <div class="sheet" style="--turn:0deg">
+              <Image src={reportSpread} alt="Report spread: 2.3% of crime was reported to the police, with charts" {...wide} />
+            </div>
+            <div class="cover"><Image src={reportCover} alt="Report cover with a map of crime hot spots" widths={[320, 640, 1100]} sizes="310px" /></div>
+          </div>
+        )
+      }
+      {
+        slug === 'duebook' && (
+          <div class="object screen">
+            {parts.map((clip, k) => (
+              <div class="part" style={`--k:${k};clip-path:${clip}`}>
+                <Image src={dueOverview} alt={k === 0 ? 'Duebook overview: three invoices need you today' : ''} {...wide} />
+              </div>
+            ))}
+          </div>
+        )
+      }
     </div>
   </a>
 </article>
 
 <style>
   .panel {
-    --e: 1; /* arrival */
-    --c: 0; /* how far the next panel covers this one */
+    --p: 1;
+    --w: 1;
+    --c: 0;
   }
   .inner {
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -65,11 +112,12 @@ const shots = {
     text-decoration: none;
     transform: scale(calc(1 - var(--c) * 0.05));
     transform-origin: 50% 0;
+    clip-path: inset(0 calc((1 - var(--w)) * 33.6%) round var(--panel-radius));
     /* keeps the edge readable when one grey panel slides over another */
     border: 1px solid var(--line);
   }
   .inner > * {
-    opacity: calc(1 - var(--c) * 0.8);
+    opacity: calc((1 - var(--c) * 0.8) * var(--w));
   }
   .text {
     display: flex;
@@ -121,46 +169,87 @@ const shots = {
   .object {
     position: relative;
     width: 100%;
-    transform: translateY(calc((1 - var(--e)) * 80px));
+    /* The work lies flat, then stands up. */
+    transform: perspective(1400px) translateY(calc((1 - var(--p)) * 110px)) rotateX(calc((1 - var(--p)) * 32deg))
+      scale(calc(0.88 + var(--p) * 0.12));
+    transform-origin: 50% 100%;
   }
   .object :global(img) {
     width: 100%;
     height: auto;
-    transition: translate 0.7s var(--ease);
-  }
-  .is-goler .object {
-    max-width: 600px;
-  }
-  .is-duebook .object {
-    max-width: 660px;
-  }
-  .is-duebook :global(img) {
-    border-radius: 12px;
-    box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.35);
   }
 
-  /* The spread slides out from under the cover */
-  .is-png-report .object {
-    max-width: 760px;
-    aspect-ratio: 760 / 430;
+  /* Two phones slide out from behind the middle one */
+  .phones {
+    max-width: 600px;
   }
-  .is-png-report :global(img) {
+  .left,
+  .right {
+    --out: clamp(0, (var(--p) - 0.35) / 0.65, 1);
+  }
+  .left {
+    clip-path: inset(0 58% 0 0);
+    transform: translateX(calc((1 - var(--out)) * 22%));
+  }
+  .right {
     position: absolute;
-    bottom: 0;
-    box-shadow: 0 0 0 1px rgb(128 128 128 / 0.18), 0 24px 60px -28px rgb(0 0 0 / 0.45);
+    inset: 0;
+    clip-path: inset(0 0 0 58%);
+    transform: translateX(calc((1 - var(--out)) * -22%));
   }
-  .is-png-report :global(img:first-child) {
-    left: 37%;
-    width: 63%;
-    transform: translateX(calc((1 - var(--e)) * -56%));
+  /* The strip between the two halves, so the shadow under the phones has no gap */
+  .shade {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 42% 0 42%);
   }
-  .is-png-report :global(img:last-child) {
-    left: 0;
+  .center {
+    position: absolute;
+    top: 8.3%;
+    left: 29.95%;
     width: 40%;
   }
 
-  @media (hover: hover) {
-    .inner:hover .object :global(img) { translate: 0 -8px; }
+  /* The sheets slide out from under the cover, fan and square up */
+  .report {
+    max-width: 760px;
+    aspect-ratio: 760 / 430;
+  }
+  .sheet,
+  .cover {
+    position: absolute;
+    bottom: 0;
+  }
+  .sheet {
+    left: 37%;
+    width: 63%;
+    transform: translateX(calc((1 - var(--p)) * -56%)) rotate(calc(var(--turn) * -4 * var(--p) * (1 - var(--p))));
+    transform-origin: 0 100%;
+  }
+  .cover {
+    left: 0;
+    width: 40%;
+    transform: translateX(calc((1 - var(--p)) * 60%));
+  }
+  .report :global(img) {
+    box-shadow: 0 0 0 1px rgb(128 128 128 / 0.18), 0 24px 60px -28px rgb(0 0 0 / 0.45);
+  }
+
+  /* The screen builds itself block by block */
+  .screen {
+    max-width: 660px;
+    aspect-ratio: 2880 / 2379;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #f3f7fc;
+    box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.35);
+  }
+  .part {
+    --in: clamp(0, (var(--p) - 0.2 - var(--k) * 0.05) * 3.6, 1);
+    position: absolute;
+    inset: 0;
+    opacity: var(--in);
+    transform: translateY(calc((1 - var(--in)) * 48px));
   }
 
   @media (min-width: 900px) {
@@ -188,10 +277,10 @@ const shots = {
       top: 80px;
       height: min(calc(100svh - 104px), 760px);
     }
-    .is-goler .object {
+    .phones {
       max-width: min(600px, calc((100svh - 190px) * 1.02));
     }
-    .is-duebook .object {
+    .screen {
       max-width: min(660px, calc((100svh - 190px) * 1.21));
     }
   }

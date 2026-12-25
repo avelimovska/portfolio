@@ -151,6 +151,18 @@ body.home {
   animation-duration: 0.55s;
   animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
 }
+/* Theme switch: see the script in Base.astro. */
+.theme-switch::view-transition-old(root) {
+  animation: none;
+}
+.theme-switch::view-transition-new(root) {
+  animation: theme-open 0.8s cubic-bezier(0.4, 0, 0.1, 1);
+  mix-blend-mode: normal;
+}
+@keyframes theme-open {
+  from { clip-path: circle(0 at var(--x) var(--y)); }
+  to { clip-path: circle(150vmax at var(--x) var(--y)); }
+}
 ::view-transition-old(case),
 ::view-transition-new(case) {
   height: 100%;

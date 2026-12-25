@@ -94,8 +94,8 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
         <div class="contact-card" data-reveal>
           <p class="contact-title display">Have a role in mind?</p>
           {links.email && (
-            <a class="contact-mail display" href={`mailto:${links.email}`}>
-              {links.email}
+            <a class="contact-mail display" href={`mailto:${links.email}`} aria-label={links.email}>
+              {[...links.email].map((c, i) => <span aria-hidden="true" style={`--i:${i}`}>{c}</span>)}
             </a>
           )}
           <p class="contact-links">
@@ -133,18 +133,44 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
   );
 
   if (!reduce) {
-    // Numbers in the hero count up once.
-    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
-      const end = Number(el.dataset.count);
-      const start = performance.now() + 900;
-      const tick = (now: number) => {
-        const t = clamp((now - start) / 1200);
-        const value = end * (1 - (1 - t) ** 4);
-        el.textContent = (end % 1 ? Number(value.toFixed(1)) : Math.round(value)).toLocaleString('en-US');
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      el.textContent = '0';
-      requestAnimationFrame(tick);
+    // Numbers in the hero roll into place like a counter, and roll again on hover.
+    const roll = (el: HTMLElement, delay: number) => {
+      if (el.dataset.rolling) return;
+      el.dataset.rolling = '1';
+      const text = (el.dataset.text ??= el.textContent!.trim());
+      const line = 1.05; // line-height of .figure, in em
+      el.textContent = '';
+      const runs = [...text].map((char, i) => {
+        const cell = document.createElement('span');
+        cell.style.cssText = `display:inline-block;height:${line}em;vertical-align:top;clip-path:inset(0 -0.1em)`;
+        el.append(cell);
+        if (!/\d/.test(char)) {
+          cell.textContent = char;
+          return;
+        }
+        const column = document.createElement('span');
+        column.style.cssText = 'display:block;white-space:pre-line';
+        column.textContent = [...'01234567890123456789'].join('\n');
+        cell.append(column);
+        const end = `translateY(${-(10 + Number(char)) * line}em)`;
+        return column.animate([{ transform: 'none' }, { transform: end }], {
+          duration: 1300 + i * 140,
+          delay,
+          easing: 'cubic-bezier(0.16, 0.8, 0.2, 1)',
+          fill: 'both',
+        }).finished;
+      });
+      Promise.all(runs).then(() => {
+        el.textContent = text;
+        delete el.dataset.rolling;
+      });
+    };
+    document.querySelectorAll<HTMLElement>('.tile').forEach((tile, i) => {
+      const numbers = tile.querySelectorAll<HTMLElement>('[data-count]');
+      numbers.forEach((el) => roll(el, 700 + i * 120));
+      tile.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') numbers.forEach((el) => roll(el, 0));
+      });
     });
 
     // Blocks rise as they come into view.
@@ -178,36 +204,90 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
       });
     }
 
-    // Everything tied to the scroll position is updated once per frame.
+    // Scroll scenes. Targets come from the scroll position; the drawn values follow them with
+    // a little inertia, so the motion stays soft with a mouse wheel too.
+    const work = document.querySelector<HTMLElement>('#work')!;
+    const strip = document.querySelector<HTMLElement>('.strip')!;
+    const tiles = [...strip.children] as HTMLElement[];
     const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
-    const update = () => {
+    const visuals = panels.map((p) => p.querySelector<HTMLElement>('.visual')!);
+    const desktop = matchMedia('(min-width: 900px)');
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const stripStart = strip.getBoundingClientRect().top + scrollY;
+
+    const read = () => {
       const vh = innerHeight;
+      const wide = desktop.matches;
       const rects = panels.map((p) => p.getBoundingClientRect());
-      panels.forEach((p, i) => {
-        const arrive = clamp((vh - rects[i].top) / (vh * 0.8));
-        p.style.setProperty('--e', (1 - (1 - arrive) ** 2).toFixed(4));
+      const sticky = getComputedStyle(panels[0]).position === 'sticky';
+      const gap = parseFloat(getComputedStyle(work).rowGap);
+      const top = work.getBoundingClientRect().top;
+      const out: number[] = [];
+      // 0: the three hero tiles gather into a deck
+      out.push(wide ? clamp((scrollY - 40) / Math.max(1, stripStart - 120)) : 0);
+      panels.forEach((_, i) => {
+        // where the panel would be if it did not stick
+        const natural = sticky ? top + i * (rects[i].height + gap) : rects[i].top;
+        const p = sticky
+          ? (vh * 0.85 - natural) / (vh * 0.97 - 80)
+          : (vh * 0.95 - visuals[i].getBoundingClientRect().top) / (vh * 0.6);
         const next = rects[i + 1];
-        const covered = next ? clamp((rects[i].bottom - next.top) / rects[i].height) : 0;
-        p.style.setProperty('--c', covered.toFixed(4));
+        out.push(
+          clamp(p),
+          i === 0 && wide ? clamp((vh * 0.92 - natural) / (vh * 0.5)) : 1,
+          next ? clamp((rects[i].bottom - next.top) / rects[i].height) : 0
+        );
       });
-      if (statement) {
-        const r = statement.getBoundingClientRect();
-        const done = clamp((vh * 0.88 - r.top) / (r.height + vh * 0.3)) * (words.length + 4);
-        words.forEach((w, i) => (w.style.opacity = String(0.2 + 0.8 * clamp((done - i) / 4))));
-      }
+      const r = statement?.getBoundingClientRect();
+      out.push(r ? clamp((vh * 0.88 - r.top) / (r.height + vh * 0.3)) : 1);
+      return out;
     };
-    let queued = false;
-    const request = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        update();
+
+    const draw = (v: number[]) => {
+      const deck = smooth(v[0]);
+      const step = tiles[1].offsetLeft - tiles[0].offsetLeft;
+      tiles.forEach((t, i) => {
+        t.style.zIndex = String(tiles.length - i);
+        t.style.transform = deck
+          ? `translate(${(1 - i) * step * deck}px, ${-i * 14 * deck}px) scale(${1 - i * 0.05 * deck})`
+          : '';
       });
+      panels.forEach((p, i) => {
+        p.style.setProperty('--p', smooth(v[1 + i * 3]).toFixed(4));
+        p.style.setProperty('--w', smooth(v[2 + i * 3]).toFixed(4));
+        p.style.setProperty('--c', v[3 + i * 3].toFixed(4));
+      });
+      const inked = v[v.length - 1] * (words.length + 4);
+      words.forEach((w, i) => (w.style.opacity = String(0.2 + 0.8 * clamp((inked - i) / 4))));
+    };
+
+    let current = read();
+    let running = false;
+    let last = 0;
+    const frame = (now: number) => {
+      const target = read();
+      const k = 1 - Math.exp(-Math.min(64, now - last) / 90);
+      last = now;
+      let moving = false;
+      current = current.map((c, i) => {
+        const d = target[i] - c;
+        if (Math.abs(d) < 0.0005) return target[i];
+        moving = true;
+        return c + d * k;
+      });
+      draw(current);
+      running = moving;
+      if (moving) requestAnimationFrame(frame);
+    };
+    const request = () => {
+      if (running) return;
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(frame);
     };
     addEventListener('scroll', request, { passive: true });
     addEventListener('resize', request);
-    update();
+    draw(current);
   }
 </script>
 
@@ -365,6 +445,9 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
     background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px no-repeat;
     transition: background-size 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
+  .contact-mail span {
+    display: inline-block;
+  }
   .contact-mail:hover {
     background-size: 100% 3px;
   }
@@ -387,6 +470,12 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
     cursor: pointer;
   }
 
+  /* Extra distance between the panels: the work finishes assembling before the next one arrives. */
+  @media (min-width: 900px) and (min-height: 640px) {
+    .work {
+      gap: 32svh;
+    }
+  }
   @media (min-width: 760px) {
     .row {
       grid-template-columns: 1fr 3fr;
@@ -428,6 +517,56 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
     .will-reveal:nth-child(4) { transition-delay: 0.21s; }
     .will-reveal.is-in {
       opacity: 1;
+      transform: none;
+    }
+    /* Table lines draw themselves, then the text appears */
+    .table.will-reveal {
+      opacity: 1;
+      transform: none;
+      border-color: transparent;
+    }
+    .will-reveal .row {
+      position: relative;
+      border-color: transparent;
+    }
+    .will-reveal .row::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 1px;
+      background: var(--line);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+    }
+    .will-reveal .row > * {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.7s ease calc(var(--d, 0s) + 0.15s), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--d, 0s) + 0.15s);
+    }
+    .row:nth-child(2) { --d: 0.08s; }
+    .row:nth-child(3) { --d: 0.16s; }
+    .row:nth-child(4) { --d: 0.24s; }
+    .row:nth-child(5) { --d: 0.32s; }
+    .row:nth-child(6) { --d: 0.4s; }
+    .is-in .row::after {
+      transform: none;
+    }
+    .is-in .row > * {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* The email rises letter by letter */
+    .will-reveal .contact-mail {
+      overflow: clip;
+      padding-bottom: 0.12em;
+    }
+    .will-reveal .contact-mail span {
+      transform: translateY(120%);
+      transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.2s + var(--i) * 0.022s);
+    }
+    .is-in .contact-mail span {
       transform: none;
     }
     @keyframes word {
