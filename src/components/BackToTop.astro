@@ -1,0 +1,77 @@
+---
+// Round arrow button in the corner of every case study. It appears after the first screens.
+---
+
+<button class="to-top" type="button" aria-label="Back to top" title="Back to top">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.to-top');
+  if (button) {
+    // It steps aside when a control of the page, such as the Risk scale in Goler, comes under it.
+    const show = () => {
+      const r = button.getBoundingClientRect();
+      const under = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const blocks = under.some((el) => el !== button && el.matches('input, select, textarea, button'));
+      button.classList.toggle('show', scrollY > innerHeight * 1.2 && !blocks);
+    };
+    addEventListener('scroll', show, { passive: true });
+    show();
+    button.addEventListener('click', () => {
+      const jump = () => scrollTo({ top: 0, behavior: 'instant' });
+      // The cases are long, so the page fades to the top instead of rushing through every scene.
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !calm) document.startViewTransition(jump);
+      else jump();
+      document.querySelector<HTMLElement>('.back-home')?.focus({ preventScroll: true });
+    });
+  }
+</script>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 9;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #14141a;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 8px 24px -8px rgb(0 0 0 / 0.35);
+    cursor: pointer;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s 0.3s, background 0.2s ease, color 0.2s ease;
+  }
+  .to-top.show {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .to-top:hover {
+    background: #14141a;
+    color: #ffffff;
+  }
+  .to-top svg {
+    transition: transform 0.3s ease;
+  }
+  .to-top:hover svg {
+    transform: translateY(-2px);
+  }
+  @media print {
+    .to-top {
+      display: none;
+    }
+  }
+</style>

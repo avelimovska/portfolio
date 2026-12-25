@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import BackToTop from '../components/BackToTop.astro';
 import { profile } from '../data/profile';
 
 interface Props {
@@ -107,6 +108,8 @@ const { links } = profile;
         }
       </div>
     </footer>
+
+    {theme && <BackToTop />}
 
     <script is:inline>
       document.querySelector('.theme')?.addEventListener('click', (e) => {
