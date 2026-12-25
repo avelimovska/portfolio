@@ -20,7 +20,7 @@ export const profile = {
 
   links: {
     email: 'avelimovska@gmail.com', // e.g. 'anna@example.com'
-    linkedin: '', // full URL
+    linkedin: 'https://www.linkedin.com/in/annavel/', // full URL
     behance: '', // full URL
     cv: '', // e.g. '/Anna-Velimovska-CV.pdf' (put the file in /public)
   },
