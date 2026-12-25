@@ -92,6 +92,8 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
     flex: 1;
     place-items: center;
     padding: 28px 24px 8px;
+    /* --rx and --ry follow the pointer, see index.astro */
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 0.7s var(--ease);
   }
   .label {
@@ -265,7 +267,8 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
       flex-grow: 1.35;
     }
     .tile:hover .piece {
-      transform: translateY(-4px) scale(1.03);
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.05);
+      transition-duration: 0.25s;
     }
     .tile:hover .label svg {
       transform: translateX(4px);

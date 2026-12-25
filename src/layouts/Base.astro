@@ -75,7 +75,7 @@ const { links } = profile;
             <nav>
               <a href={`${base}#work`}>Work</a>
               <a href={`${base}#about`}>About</a>
-              {links.email && <a href={`mailto:${links.email}`}>Contact</a>}
+              {links.email && <a href={`${base}#contact`}>Contact</a>}
               <button class="theme" type="button" aria-label="Switch between light and dark">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6" />

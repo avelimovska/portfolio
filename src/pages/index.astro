@@ -5,6 +5,7 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/newsreader/500.css';
 import Base from '../layouts/Base.astro';
 import HeroTile from '../components/HeroTile.astro';
+import BeforeAfter from '../components/BeforeAfter.astro';
 import ProjectPanel from '../components/ProjectPanel.astro';
 import { profile } from '../data/profile';
 import { projects } from '../data/projects';
@@ -45,6 +46,8 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
   <section id="work" class="work wrap" aria-label="Selected work">
     {projects.map((p) => <ProjectPanel project={p} />)}
   </section>
+
+  <BeforeAfter />
 
   <section id="about" class="about wrap">
     <h2 class="statement display" data-words>{profile.about}</h2>
@@ -92,20 +95,27 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
 
   {
     hasContact && (
-      <section id="contact" class="contact wrap" data-reveal>
-        <p class="contact-title display">Have a role in mind?</p>
-        {links.email && (
-          <a class="contact-mail display" href={`mailto:${links.email}`}>
-            {links.email}
-          </a>
-        )}
-        <p class="contact-links">
-          {contacts.map((c) => (
-            <a href={c.href} target="_blank" rel="noopener">
-              {c.label}
+      <section id="contact" class="contact wrap">
+        <div class="contact-card" data-reveal>
+          <p class="contact-title display">Have a role in mind?</p>
+          {links.email && (
+            <a class="contact-mail display" href={`mailto:${links.email}`}>
+              {links.email}
             </a>
-          ))}
-        </p>
+          )}
+          <p class="contact-links">
+            {links.email && (
+              <button type="button" data-copy={links.email} aria-live="polite">
+                Copy email
+              </button>
+            )}
+            {contacts.map((c) => (
+              <a href={c.href} target="_blank" rel="noopener">
+                {c.label}
+              </a>
+            ))}
+          </p>
+        </div>
       </section>
     )
   }
@@ -115,7 +125,34 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy!);
+        b.textContent = 'Copied';
+      } catch {
+        b.textContent = 'Select the address above to copy it';
+      }
+      setTimeout(() => (b.textContent = 'Copy email'), 2000);
+    })
+  );
+
   if (!reduce) {
+    // Pieces in the hero tilt towards the pointer.
+    if (matchMedia('(hover: hover)').matches) {
+      document.querySelectorAll<HTMLElement>('.tile').forEach((tile) => {
+        tile.addEventListener('pointermove', (e) => {
+          const r = tile.getBoundingClientRect();
+          tile.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width - 0.5) * 16).toFixed(2)}deg`);
+          tile.style.setProperty('--rx', `${((0.5 - (e.clientY - r.top) / r.height) * 12).toFixed(2)}deg`);
+        });
+        tile.addEventListener('pointerleave', () => {
+          tile.style.removeProperty('--rx');
+          tile.style.removeProperty('--ry');
+        });
+      });
+    }
+
     // Numbers in the hero count up once.
     document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
       const end = Number(el.dataset.count);
@@ -326,28 +363,48 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
 
   /* ---------- Contact ---------- */
   .contact {
-    padding-bottom: clamp(88px, 10vw, 144px);
+    padding-bottom: clamp(24px, 3vw, 40px);
+    scroll-margin-top: 80px;
+  }
+  .contact-card {
+    padding: clamp(40px, 7vw, 104px) clamp(24px, 5vw, 72px);
+    border-radius: 32px;
+    background: var(--ink);
+    color: var(--bg);
   }
   .contact-title {
-    color: var(--ink-2);
-    font-size: clamp(28px, 3.7vw, 54px);
-    line-height: 1.14;
+    font-size: clamp(22px, 2.4vw, 34px);
+    opacity: 0.7;
   }
   .contact-mail {
-    font-size: clamp(22px, 5vw, 72px);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-    text-decoration-thickness: 2px;
-    text-decoration-color: var(--line);
-    transition: text-decoration-color 0.2s ease;
+    display: inline-block;
+    margin-top: 12px;
+    font-size: clamp(26px, 7vw, 104px);
+    line-height: 1.1;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px no-repeat;
+    transition: background-size 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .contact-mail:hover {
-    text-decoration-color: currentColor;
+    background-size: 100% 3px;
   }
   .contact-links {
     display: flex;
-    gap: 24px;
-    margin-top: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: clamp(28px, 4vw, 56px);
+  }
+  .contact-links > * {
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
   }
 
   @media (min-width: 760px) {

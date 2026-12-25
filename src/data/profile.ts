@@ -19,7 +19,7 @@ export const profile = {
   hasPhoto: false,
 
   links: {
-    email: '', // e.g. 'anna@example.com'
+    email: 'avelimovska@gmail.com', // e.g. 'anna@example.com'
     linkedin: '', // full URL
     behance: '', // full URL
     cv: '', // e.g. '/Anna-Velimovska-CV.pdf' (put the file in /public)
