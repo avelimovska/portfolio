@@ -26,15 +26,33 @@ const links = {
   googlePlay: 'https://play.google.com/store/apps/details?id=co.goler.app&hl=en',
 };
 
-const intro =
-  "Goler reads a venue's public reviews and turns them into two scores and one verdict: GO, CAUTION or NO-GO. I joined as its first designer and designed the app, the website, the venue dashboard and the admin console.";
+const intro = 'Goler reads the reviews and tells you: go or no-go.';
 
-// Venue page: what the phone shows and what is lifted out of it. Boxes are in % of the screen.
-const steps = [
-  { title: 'The answer', text: 'Risk and Quality side by side, with the number of reviews behind them.', card: 'card-score', top: 48.5 },
-  { title: 'The evidence', text: 'One swipe away: a verdict in one sentence, then the most frequent risks.', card: 'card-risks', top: 48.5 },
-  { title: 'The honest “I don’t know”', text: 'With too few reviews, there is no verdict.', card: 'card-unknown', top: 48.5 },
+// First screen: the phone stands still, and each step lifts one part of the screen out of it.
+// box: the part, in % of the screen (left, top, width, height). y and scale: where the lifted card lands.
+const tour = [
+  { title: 'The answer', text: 'Risk and Quality side by side, with the number of reviews behind them.', slide: 0, tone: 'pale', cards: [{ from: 'venue', box: [3, 44.8, 94, 12.2], y: 48, scale: 1.14 }] },
+  { title: 'Risk', text: 'How often reviews mention health and safety problems.', slide: 0, tone: 'risk', cards: [{ from: 'venue', box: [5.5, 49, 44.6, 7.7], y: 37, scale: 2 }, { from: 'explainer-v2', box: [8.7, 56, 82, 20], y: 60, scale: 1.26 }] },
+  { title: 'Quality', text: 'How much visitors liked the place.', slide: 0, tone: 'pale', cards: [{ from: 'venue', box: [50.1, 49, 44.4, 7.7], y: 48, scale: 2 }] },
+  { title: 'Details', text: 'What is good here and what is not.', slide: 0, tone: 'pale', cards: [{ from: 'venue', box: [5.5, 63, 89, 24.2], y: 70, scale: 1.2 }] },
+  { title: 'Verdict', text: 'Go, caution or no-go, with the reason. Based on risk level, quality score and integrity signals.', slide: 1, tone: 'risk', cards: [{ from: 'analysis', box: [5.5, 49, 89, 9.2], y: 50, scale: 1.2 }] },
+  { title: 'What to avoid', text: 'The main risks, before you order.', slide: 1, tone: 'risk', cards: [{ from: 'analysis', box: [5.5, 58.4, 89, 23.2], y: 66, scale: 1.2 }] },
+  { title: 'The honest “I\u00a0don’t\u00a0know”', text: 'With too few reviews, there is no verdict.', slide: 2, tone: 'none', cards: [{ from: 'not-enough-reviews', box: [5.5, 48.6, 89, 8.2], y: 50, scale: 1.2 }] },
 ];
+// Lifted cards start with their left edge at 84% of the screen width; on narrow windows they stay centered.
+const cardStyle = ({ box: [l, t, w, h], y, scale }: (typeof tour)[number]['cards'][number]) =>
+  `left:${l}%;top:${t}%;width:${w}%;height:${h}%;--s:${scale};--x:${(((84 + (w * scale) / 2 - l - w / 2) / w) * 100).toFixed(1)}%;--x0:${(((50 - l - w / 2) / w) * 100).toFixed(1)}%;--y:${(((y - t - h / 2) / h) * 100).toFixed(1)}%`;
+const cropStyle = ([l, t, w, h]: number[]) =>
+  `width:${(10000 / w).toFixed(2)}%;height:${(10000 / h).toFixed(2)}%;left:${((-l / w) * 100).toFixed(2)}%;top:${((-t / h) * 100).toFixed(2)}%`;
+
+const stepCss = tour
+  .map(({ slide }, i) => {
+    const at = `.s-hero[data-step='${i}']`;
+    return `${at} .phone{--slide:${slide}}${at} .ring[data-i='${i}']{opacity:1;transition-delay:.3s}${at} .lift[data-i='${i}']{opacity:1;transform:translate(var(--to),var(--y)) scale(var(--s));transition-delay:.45s}${at} .tour [data-i='${i}']{opacity:1;visibility:visible;transform:translateY(var(--ty));transition-delay:.2s,.2s,0s}`;
+  })
+  .join('')
+  // The first card comes out at once, together with the background.
+  .concat(`.s-hero[data-step='0'] .ring[data-i='0'],.s-hero[data-step='0'] .tour [data-i='0']{transition-delay:0s}.s-hero[data-step='0'] .lift[data-i='0']{transition-delay:.15s}`);
 
 // Risk zones and their wording come from the explainer in the app; colors from score/risk-1 … risk-5.
 const zones = [
@@ -57,28 +75,50 @@ const lessons = [
   title={`Goler · Case study · ${profile.name}`}
   description="Product design case study: a travel app that turns thousands of restaurant reviews into a Risk score, a Quality score and one verdict."
 >
-  <!-- Hero: the phone rises to the exact center while the crimson sheet pulls away -->
-  <section class="scene s-hero" data-scene data-tone="dark">
+  <!-- Hero: the phone rises to the center, then stands still while its parts are lifted out and explained -->
+  <section class="scene s-hero" data-scene data-steps={tour.length} data-from="0.12" data-first="2" data-step="-1" data-tone="dark" data-tones={tour.map((t) => t.tone).join(' ')}>
     <div class="stage hero grain">
       <h1>
         <span class="line"><span>Check a</span> <span>restaurant</span></span>
         <span class="line"><span>before you</span> <span>sit down</span></span>
       </h1>
       <div class="hero-phone">
-        <Phone eager screens={[{ src: screen('venue'), alt: 'Goler venue page with a Risk score of 64 and a Quality score of 71' }]} />
+        <Phone
+          eager
+          screens={[
+            { src: screen('venue'), alt: 'Goler venue page with a Risk score of 64 and a Quality score of 71' },
+            { src: screen('analysis'), alt: 'Review analysis: a NO-GO verdict with the reason and the top five risks' },
+            { src: screen('not-enough-reviews'), alt: 'Venue page that says there are not enough reviews' },
+          ]}
+        >
+          <div class="lifts" aria-hidden="true">
+            {tour.map((t, i) => (
+              <>
+                <i class="ring" data-i={i} style={`left:${t.cards[0].box[0]}%;top:${t.cards[0].box[1]}%;width:${t.cards[0].box[2]}%;height:${t.cards[0].box[3]}%`} />
+                {t.cards.map((c) => (
+                  <div class="lift" data-i={i} style={cardStyle(c)}>
+                    <Image src={screen(c.from)} alt="" widths={[1005]} loading="lazy" style={cropStyle(c.box)} />
+                  </div>
+                ))}
+              </>
+            ))}
+          </div>
+        </Phone>
       </div>
+      <ol class="tour">
+        {tour.map((t, i) => <li data-i={i}><h2>{t.title}</h2><p>{t.text}</p></li>)}
+      </ol>
       <p class="hero-foot"><span>Goler, a travel app</span><span>Product design, 2026</span></p>
     </div>
   </section>
 
   <!-- Intro -->
   <section class="intro wrap-g" data-tone="light">
-    <p class="reveal" data-reveal style={`--n:${intro.split(' ').length}`}>
-      {intro.split(' ').map((w, i) => <><span style={`--i:${i}`}>{w}</span>{' '}</>)}
-    </p>
+    <p class="statement">{intro}</p>
     <div class="grid facts">
       <dl>
         <div><dt>Role</dt><dd>First product designer</dd></div>
+        <div><dt>Designed</dt><dd>App, website, venue dashboard, admin console</dd></div>
         <div><dt>Pilot city</dt><dd>Batumi, Georgia</dd></div>
         <div><dt>Data</dt><dd>740+ venues, about 300K reviews</dd></div>
       </dl>
@@ -118,30 +158,7 @@ const lessons = [
     />
   </section>
 
-  <!-- Decision 1: one phone, three states, the key card lifted out -->
-  <section class="scene s-venue" data-scene data-steps="3" data-step="0" data-tone="light" aria-label="Venue page">
-    <div class="stage grain">
-      <h2>The venue page opens on the scores, not on photos</h2>
-      <div class="venue-phone">
-        <Phone
-          screens={[
-            { src: screen('venue'), alt: 'Venue page: Risk 64, Quality 71 and five category scores' },
-            { src: screen('analysis'), alt: 'Review analysis: a NO-GO verdict with the top risks' },
-            { src: screen('not-enough-reviews'), alt: 'Venue page that says there are not enough reviews' },
-          ]}
-        >
-          {steps.map((s, i) => (
-            <div class="lift" data-i={i} style={`top:${s.top}%`} aria-hidden="true">
-              <Image src={screen(s.card)} alt="" widths={[555, 1110]} sizes="520px" loading="lazy" />
-            </div>
-          ))}
-        </Phone>
-      </div>
-      <ol class="steps">
-        {steps.map((s, i) => <li data-i={i}><h3>{s.title}</h3><p>{s.text}</p></li>)}
-      </ol>
-    </div>
-  </section>
+  <!-- Decision 1: two scores -->
   <section class="wrap-g" data-tone="light">
     <Reasoning
       decision="Two scores instead of one average, so a food safety problem cannot hide behind good service. Every score leads to the signals behind it."
@@ -290,10 +307,41 @@ const lessons = [
       return clamp(-r.top / Math.max(1, r.height - innerHeight));
     };
     const steps = Number(el.dataset.steps ?? 0);
+    const from = Number(el.dataset.from ?? 0); // the part of the scene before the first step
+    const first = Number(el.dataset.first ?? 1); // how many times longer the first step is
+    const tones = el.dataset.tones?.split(' ');
+    const show = (step: number) => {
+      el.dataset.step = String(step);
+      if (!tones) return;
+      el.dataset.look = tones[step] ?? 'start';
+      el.dataset.tone = step < 0 ? 'dark' : 'light';
+    };
+    // A fast scroll must not skip a step: going down, they come one by one, each stays for a moment.
+    // Going up, or once the scene has scrolled away, the right step shows at once.
+    let target = -1;
+    let hold = 0;
+    const next = () => {
+      hold = 0;
+      const now = Number(el.dataset.step);
+      if (target === now) return;
+      const pinned = el.getBoundingClientRect().bottom > innerHeight * 0.5;
+      const step = tones && pinned && target > now ? now + 1 : target;
+      show(step);
+      if (tones && step > now) hold = window.setTimeout(next, step === 0 ? 1600 : 900);
+    };
+    const goTo = (step: number) => {
+      target = step;
+      if (hold && step >= Number(el.dataset.step)) return;
+      clearTimeout(hold);
+      next();
+    };
     const score = el.hasAttribute('data-score') ? scoreScene(el) : null;
     add(el, progress, (v) => {
       el.style.setProperty('--p', v.toFixed(4));
-      if (steps) el.dataset.step = String(Math.min(steps - 1, Math.floor(v * steps)));
+      if (steps) {
+        const at = Math.floor(((v - from) / (1 - from)) * (steps - 1 + first));
+        goTo(at < 0 ? -1 : Math.min(steps - 1, Math.max(0, at - first + 1)));
+      }
       score?.(v);
     });
   });
@@ -390,6 +438,8 @@ const lessons = [
   addEventListener('resize', wake);
   wake();
 </script>
+
+<style is:global set:html={stepCss}></style>
 
 <style is:global>
   .theme-goler {
@@ -494,15 +544,16 @@ const lessons = [
 
   /* ---------- Hero ---------- */
   .s-hero {
-    --len: 200svh;
+    --len: 860svh;
     --p: 0;
-    --rest: calc(1 - var(--p));
+    --in: clamp(0, calc(var(--p) * 8), 1); /* the phone rises first, the steps follow */
+    --rest: calc(1 - var(--in));
   }
   .hero {
     background-color: var(--accent);
     color: #fff;
     perspective: 1800px;
-    clip-path: inset(calc(var(--p) * var(--edge) * 0.75) round calc(var(--p) * 40px));
+    clip-path: inset(calc(var(--in) * var(--edge) * 0.75) round calc(var(--in) * 40px));
   }
   h1 {
     position: absolute;
@@ -512,8 +563,8 @@ const lessons = [
     line-height: 0.98;
     letter-spacing: -0.045em;
     text-align: center;
-    transform: translateY(calc(var(--p) * -24svh));
-    opacity: calc(1 - var(--p) * 2.4);
+    transform: translateY(calc(var(--in) * -24svh));
+    opacity: calc(1 - var(--in) * 2.4);
   }
   .line {
     display: block;
@@ -537,12 +588,92 @@ const lessons = [
     justify-content: space-between;
     font-size: var(--t-body);
     line-height: 1.35;
-    opacity: calc(1 - var(--p) * 4);
+    opacity: calc(1 - var(--in) * 4);
+  }
+
+  /* Steps: the background changes, a part of the screen is outlined and lifted out to the right. */
+  .hero {
+    transition: background-color 0.7s ease;
+  }
+  .s-hero[data-look='pale'] .hero {
+    background-color: #f6dbe6;
+  }
+  .s-hero[data-look='risk'] .hero {
+    background-color: #eba9c4;
+  }
+  .s-hero[data-look='none'] .hero {
+    background-color: #e5e7eb;
+  }
+  .lifts {
+    position: absolute;
+    inset: calc(var(--w) * 0.028);
+  }
+  .ring {
+    position: absolute;
+    border-radius: calc(var(--w) * 0.04);
+    box-shadow: 0 0 0 calc(var(--w) * 0.008) var(--accent);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .lift {
+    --to: var(--x);
+    position: absolute;
+    overflow: hidden;
+    border-radius: calc(var(--w) * 0.05 / var(--s));
+    box-shadow: 0 32px 64px rgb(60 0 27 / 0.26);
+    opacity: 0;
+    transition:
+      opacity 0.25s ease,
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lift :global(img) {
+    position: absolute;
+    max-width: none;
+  }
+  .tour {
+    --ty: -50%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #14090e;
+  }
+  /* Title and text are one block, 48px away from the phone. */
+  .tour li {
+    position: absolute;
+    top: 50%;
+    right: calc(50% + 19svh + 48px);
+    width: min(320px, calc(50vw - 19svh - 48px - var(--edge) * 1.25));
+    text-align: right;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(var(--ty) + 24px));
+    transition:
+      opacity 0.35s ease,
+      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s 0.35s;
+  }
+  .tour h2 {
+    font-size: clamp(32px, 3.6vw, 60px);
+    line-height: 1.02;
+  }
+  .tour p {
+    margin-top: 16px;
+    font-size: clamp(18px, 1.5vw, 24px);
+    line-height: 1.4;
+    text-wrap: balance;
   }
 
   /* ---------- Intro and lessons ---------- */
   .intro {
     padding-block: var(--space-xl);
+  }
+  .statement {
+    max-width: 15em;
+    font-size: var(--t-xl);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
   }
   .reveal {
     max-width: 24em;
@@ -655,100 +786,6 @@ const lessons = [
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: 0;
-  }
-
-  /* ---------- Venue page ---------- */
-  .s-venue {
-    --len: 380svh;
-  }
-  .s-venue .stage {
-    background-color: #f6dbe6;
-    transition: background-color 0.7s ease;
-  }
-  .s-venue[data-step='1'] .stage {
-    background-color: #eba9c4;
-  }
-  .s-venue[data-step='2'] .stage {
-    background-color: #e5e7eb;
-  }
-  .s-venue h2 {
-    position: absolute;
-    left: var(--edge);
-    top: var(--top);
-    width: min(27vw, 9.6em);
-    font-size: clamp(32px, 3.6vw, 60px);
-    line-height: 1.02;
-  }
-  .venue-phone {
-    --w: min(27vw, 41svh);
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
-  }
-  .s-venue :global(.phone) {
-    --slide: 0;
-  }
-  .s-venue[data-step='1'] :global(.phone) {
-    --slide: 1;
-  }
-  .s-venue[data-step='2'] :global(.phone) {
-    --slide: 2;
-  }
-  .lift {
-    position: absolute;
-    left: 6.5%;
-    width: 87%;
-    opacity: 0;
-    transform: none;
-    transition:
-      opacity 0.25s ease,
-      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .lift :global(img) {
-    width: 100%;
-    border-radius: calc(var(--w) * 0.05);
-    box-shadow: 0 32px 64px rgb(60 0 27 / 0.26);
-  }
-  .s-venue[data-step='0'] .lift[data-i='0'],
-  .s-venue[data-step='1'] .lift[data-i='1'],
-  .s-venue[data-step='2'] .lift[data-i='2'] {
-    opacity: 1;
-    transform: translate(97%, -14%) scale(1.22);
-    transition-delay: 0.45s;
-  }
-  .steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .steps li {
-    position: absolute;
-    left: var(--edge);
-    bottom: var(--edge);
-    width: min(var(--col-4), 23vw);
-    opacity: 0;
-    transform: translateY(24px);
-    transition:
-      opacity 0.35s ease,
-      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .s-venue[data-step='0'] li[data-i='0'],
-  .s-venue[data-step='1'] li[data-i='1'],
-  .s-venue[data-step='2'] li[data-i='2'] {
-    opacity: 1;
-    transform: none;
-    transition-delay: 0.2s;
-  }
-  h3 {
-    font-size: clamp(22px, 1.9vw, 30px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-  }
-  .steps p {
-    margin-top: 12px;
-    font-size: var(--t-body);
-    line-height: 1.45;
   }
 
   /* ---------- Risk scale ---------- */
@@ -1124,8 +1161,8 @@ const lessons = [
   @media (min-width: 900px) {
     .facts dl {
       grid-column: 1 / span 9;
-      grid-template-columns: repeat(3, 1fr);
-      column-gap: var(--gap);
+      grid-template-columns: repeat(4, 1fr);
+      column-gap: calc(var(--gap) * 1.5);
     }
     .links {
       grid-column: 10 / -1;
@@ -1153,12 +1190,7 @@ const lessons = [
     .big small { min-height: 3.9em; margin-top: 16px; font-size: 15px; }
     .half .name, .half .big { left: 20px; right: 8px; }
 
-    .s-venue h2, .s-score h2, .s-ai h2 { width: auto; right: var(--edge); }
-    .venue-phone { --w: min(52vw, 25svh); top: 49.5%; }
-    .s-venue[data-step='0'] .lift[data-i='0'],
-    .s-venue[data-step='1'] .lift[data-i='1'],
-    .s-venue[data-step='2'] .lift[data-i='2'] { transform: translate(0, -6%) scale(1.36); }
-    .steps li { right: var(--edge); width: auto; }
+    .s-score h2, .s-ai h2 { width: auto; right: var(--edge); }
 
     .score { left: var(--edge); right: auto; bottom: 35svh; font-size: min(52vw, 46svh); }
     .meaning { bottom: calc(var(--edge) + 72px); }
@@ -1183,9 +1215,24 @@ const lessons = [
     .counts div { flex-direction: column; gap: 12px; }
   }
 
+  /* First screen on phones and upright tablets: captions go under the phone */
+  @media (max-width: 899px), (max-aspect-ratio: 11/10) {
+    .hero-phone { --small: 0.68; top: calc(50% - var(--h) / 2 - 8svh); }
+    .lift { --to: var(--x0); }
+    .tour li { top: auto; left: calc(var(--edge) * 2); right: calc(var(--edge) * 2); bottom: calc(var(--edge) + 24px); width: auto; min-height: 128px; text-align: left; }
+    .tour p { margin-top: 8px; }
+    .tour { --ty: 0%; }
+  }
+
+  @media (max-width: 899px) and (max-height: 740px) {
+    .hero-phone { --w: min(88vw, 42svh); }
+  }
+
   /* Calm version: no tilting, sliding or word reveals. Scenes still change as you scroll. */
   @media (prefers-reduced-motion: reduce) {
-    .s-hero { --p: 0 !important; --len: 100svh; }
+    .s-hero { --in: 0; }
+    .s-hero:not([data-step='-1']) { --in: 1; }
+    .hero, .ring, .lift, .tour li { transition: none; }
     .reveal { --p: 1 !important; }
     figure { transform: none; }
     .shot, .sheet { transform: none; }
