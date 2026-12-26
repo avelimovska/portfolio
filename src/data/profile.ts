@@ -14,6 +14,8 @@ export const profile = {
   location: 'Montevideo, Uruguay',
   timezone: 'UTC−3',
   availability: 'Open to remote roles',
+  // Status above the headline on the home page. Empty string hides it.
+  status: 'Available for full-time positions',
 
   // Photo: put a square photo at src/assets/anna.jpg and set this to true.
   hasPhoto: false,
