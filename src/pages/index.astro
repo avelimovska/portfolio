@@ -219,24 +219,17 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
     // Scroll scenes. Targets come from the scroll position; the drawn values follow them with
     // a little inertia, so the motion stays soft with a mouse wheel too.
     const work = document.querySelector<HTMLElement>('#work')!;
-    const strip = document.querySelector<HTMLElement>('.strip')!;
-    const tiles = [...strip.children] as HTMLElement[];
     const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
     const visuals = panels.map((p) => p.querySelector<HTMLElement>('.visual')!);
-    const desktop = matchMedia('(min-width: 900px)');
     const smooth = (t: number) => t * t * (3 - 2 * t);
-    const stripStart = strip.getBoundingClientRect().top + scrollY;
 
     const read = () => {
       const vh = innerHeight;
-      const wide = desktop.matches;
       const rects = panels.map((p) => p.getBoundingClientRect());
       const sticky = getComputedStyle(panels[0]).position === 'sticky';
       const gap = parseFloat(getComputedStyle(work).rowGap);
       const top = work.getBoundingClientRect().top;
       const out: number[] = [];
-      // 0: the three hero tiles gather into a deck
-      out.push(wide ? clamp((scrollY - 40) / Math.max(1, stripStart - 120)) : 0);
       panels.forEach((_, i) => {
         // where the panel would be if it did not stick
         const natural = sticky ? top + i * (rects[i].height + gap) : rects[i].top;
@@ -246,7 +239,6 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
         const next = rects[i + 1];
         out.push(
           clamp(p),
-          i === 0 && wide ? clamp((vh * 0.92 - natural) / (vh * 0.5)) : 1,
           next ? clamp((rects[i].bottom - next.top) / rects[i].height) : 0
         );
       });
@@ -256,18 +248,9 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
     };
 
     const draw = (v: number[]) => {
-      const deck = smooth(v[0]);
-      const step = tiles[1].offsetLeft - tiles[0].offsetLeft;
-      tiles.forEach((t, i) => {
-        t.style.zIndex = String(tiles.length - i);
-        t.style.transform = deck
-          ? `translate(${(1 - i) * step * deck}px, ${-i * 14 * deck}px) scale(${1 - i * 0.05 * deck})`
-          : '';
-      });
       panels.forEach((p, i) => {
-        p.style.setProperty('--p', smooth(v[1 + i * 3]).toFixed(4));
-        p.style.setProperty('--w', smooth(v[2 + i * 3]).toFixed(4));
-        p.style.setProperty('--c', v[3 + i * 3].toFixed(4));
+        p.style.setProperty('--p', smooth(v[i * 2]).toFixed(4));
+        p.style.setProperty('--c', v[1 + i * 2].toFixed(4));
       });
       const inked = v[v.length - 1] * (words.length + 4);
       words.forEach((w, i) => (w.style.opacity = String(0.2 + 0.8 * clamp((inked - i) / 4))));
@@ -390,7 +373,7 @@ const hasContact = Boolean(links.email) || contacts.length > 0;
   .strip {
     display: flex;
     gap: 16px;
-    height: clamp(300px, 40vh, 400px);
+    height: clamp(320px, 40vh, 400px);
     margin-top: clamp(28px, 4.5vh, 48px);
   }
 

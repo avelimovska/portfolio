@@ -6,6 +6,11 @@
 export type Project = {
   slug: string;
   title: string;
+  // Shown above the title to catch at a glance: what it is about and what kind of work it is.
+  label: string;
+  // The project's own color, used for the label, and a text color readable on it.
+  color: string;
+  onColor: string;
   summary: string;
   role: string;
   platforms: string;
@@ -16,6 +21,9 @@ export const projects: Project[] = [
   {
     slug: 'goler',
     title: 'Goler',
+    label: 'Restaurant safety app',
+    color: '#bf0056',
+    onColor: '#ffffff',
     summary:
       'Restaurant checks for travelers: reviews turned into a risk score and a verdict. App, website, venue dashboard and admin console.',
     role: 'Product Designer',
@@ -25,6 +33,9 @@ export const projects: Project[] = [
   {
     slug: 'png-report',
     title: 'Crime and violence in Papua New Guinea',
+    label: 'Crime report design',
+    color: '#ffd200',
+    onColor: '#0b0b0c',
     summary:
       'An unofficial redesign concept: a 36-page World Bank paper turned into a 10-page report and a 3-page factsheet.',
     role: 'Information Designer',
@@ -34,6 +45,9 @@ export const projects: Project[] = [
   {
     slug: 'duebook',
     title: 'Duebook',
+    label: 'Invoice web app',
+    color: '#1769c9',
+    onColor: '#ffffff',
     summary:
       'Self-initiated concept: a web tool that shows which unpaid invoices to chase today, why they are stuck, and has an email ready to check.',
     role: 'Product Designer',
