@@ -54,4 +54,15 @@ export const projects: Project[] = [
     platforms: 'Web · Self-initiated concept',
     year: '2026',
   },
+  {
+    slug: 'language-exchange',
+    title: 'Montevideo Language Exchange',
+    label: 'Brand identity',
+    color: '#1e5c44',
+    onColor: '#fdfcf3',
+    summary: 'In Spanish, lengua means both tongue and language.',
+    role: 'Self-initiated concept',
+    platforms: 'For a real community',
+    year: '2026',
+  },
 ];

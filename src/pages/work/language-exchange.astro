@@ -1,0 +1,140 @@
+---
+// Montevideo Language Exchange, a branding case. The page is the case screens in order, edge to edge.
+// Screens with small text have a phone version in assets/language-exchange/phone: the same pieces, cropped and stacked.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../../layouts/Base.astro';
+import { profile } from '../../data/profile';
+
+const base = import.meta.env.BASE_URL;
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/language-exchange/**/*.jpg', { eager: true });
+const file = (name: string) => files[`../../assets/language-exchange/${name}.jpg`]?.default;
+
+const list: [string, string][] = [
+  ['01-cover', 'A laughing woman in a green top with the embroidered logo, next to the name Montevideo Language Exchange'],
+  ['02-collage', 'Palms on the Rambla, plane tree leaves, a poster with the logo and cards: Bad accents welcome, ¿Cómo se dice?, Hola, Hello, Olá, Ciao, Salut, Hallo'],
+  ['03-greetings', 'Six linked circles: hola, hello, olá, ciao, salut, hallo'],
+  ['04-rambla', 'The logo in the evening sky above the Rambla in Montevideo'],
+  ['05-idea', 'A smile plus a speech bubble equals the logo. In Spanish, lengua means both tongue and language'],
+  ['06-logo-grid', 'The circles and lines the logo is built on'],
+  ['07-colours', 'Colours: Sunset pink #F5B5A8, Plane tree green #1E5C44, Paper cream #FDFCF3'],
+  ['08-stickers', 'Stickers: Bad accents welcome, Ciao, ¿Cómo se dice?, One more coffee, one more language'],
+  ['09-typeface', 'The typeface Geologica, Latin and Cyrillic in one voice, with letters from different languages'],
+  ['10-cafe-and-square', 'A pink card on a café table, a banner with the logo in a square, and the line Come for the words, stay for the people'],
+  ['11-statement', 'You don’t need perfect grammar to make a friend'],
+  ['12-badges-backpack', 'A green backpack with four badges: the logo, Ciao, Hola, Olá'],
+  ['13-tote-bag', 'A tote bag that says ¿Cómo se dice?, and the same question in seven more languages'],
+  ['14-street-posters', 'Three posters on a sunny wall: Come for the words, stay for the people; the logo; greetings in seven languages'],
+  ['15-stories', 'Three stories: Bad accents welcome; Say cheers in every language; Come as you are, leave saying ciao'],
+  ['16-coasters', 'Coasters on a bar table: Salud, Cheers, Santé, Cin cin and the logo'],
+  ['17-whatsapp-groups', 'Pictures for nine WhatsApp language groups, and the community open on a phone'],
+  ['18-end', 'The logo. Self-initiated concept for a real community'],
+];
+
+const make = (src: ImageMetadata, widths: number[]) =>
+  getImage({ src, widths: [...widths.filter((w) => w < src.width), src.width], sizes: '100vw', format: 'webp', quality: 86 });
+
+const screens = await Promise.all(
+  list.map(async ([name, alt]) => {
+    const src = file(name);
+    if (!src) throw new Error(`Missing image: ${name}.jpg`);
+    const phone = file(`phone/${name}`);
+    return { alt, src, wide: await make(src, [800, 1280]), phone, small: phone && (await make(phone, [480, 800])) };
+  })
+);
+---
+
+<Base
+  theme="exchange"
+  title={`Montevideo Language Exchange · Case study · ${profile.name}`}
+  description="Self-initiated concept for a real community."
+>
+  <div class="intro">
+    <h1>Montevideo Language Exchange</h1>
+    <p>Self-initiated concept for a real community</p>
+  </div>
+  {
+    screens.map((s, i) => (
+      <picture class:list={{ hero: i === 0 }}>
+        {s.small && (
+          <source media="(max-width: 699px)" type="image/webp" srcset={s.small.srcSet.attribute} sizes="100vw" width={s.phone!.width} height={s.phone!.height} />
+        )}
+        <img
+          src={s.wide.src}
+          srcset={s.wide.srcSet.attribute}
+          sizes="100vw"
+          width={s.src.width}
+          height={s.src.height}
+          alt={s.alt}
+          loading={i === 0 ? 'eager' : 'lazy'}
+          fetchpriority={i === 0 ? 'high' : 'auto'}
+          decoding="async"
+        />
+      </picture>
+    ))
+  }
+  <nav class="next" aria-label="More work">
+    <a href={`${base}work/goler/`}><span>Next case</span><b>Goler</b></a>
+  </nav>
+</Base>
+
+<style is:global>
+  .theme-exchange {
+    --bg: #fdfcf3;
+    --ink: #1e5c44;
+    --ink-2: #1e5c44;
+    --ink-3: #1e5c44;
+    --line: #d7e0d3;
+    --wrap: 100%;
+    /* The screens keep a margin of 120 px at a width of 1920. */
+    --gutter: max(20px, 6.25vw);
+    color-scheme: light;
+  }
+</style>
+
+<style>
+  .intro,
+  .next a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 48px;
+    padding-inline: var(--gutter);
+  }
+  .intro {
+    padding-block: 16px 32px;
+    font-size: clamp(17px, 1.35vw, 22px);
+    line-height: 1.4;
+  }
+  h1 {
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+    letter-spacing: -0.01em;
+  }
+  picture,
+  picture img {
+    display: block;
+    width: 100%;
+  }
+  .next a {
+    padding-block: clamp(64px, 8vw, 128px);
+    text-decoration: none;
+  }
+  .next span {
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .next b {
+    font-size: clamp(48px, 9vw, 160px);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+  }
+  .next a:hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.12em;
+  }
+</style>

@@ -13,6 +13,7 @@ import reportSpread from '../assets/png-report/spread-6-7.png';
 import reportSheetA from '../assets/png-report/spread-4-5.png';
 import reportSheetB from '../assets/png-report/spread-8-9.png';
 import dueOverview from '../assets/duebook/overview.png';
+import exchangeCard from '../assets/language-exchange/card.png';
 
 interface Props {
   project: Project;
@@ -88,6 +89,13 @@ const wide = { widths: [640, 1100, 1700], sizes: '(max-width: 899px) 90vw, 760px
                 <Image src={dueOverview} alt={k === 0 ? 'Duebook overview: three invoices need you today' : ''} {...wide} />
               </div>
             ))}
+          </div>
+        )
+      }
+      {
+        slug === 'language-exchange' && (
+          <div class="object poster">
+            <Image src={exchangeCard} alt="A laughing woman in front of the logo, a green smile with a speech bubble that says Bad accents welcome" {...wide} />
           </div>
         )
       }
@@ -258,6 +266,11 @@ const wide = { widths: [640, 1100, 1700], sizes: '(max-width: 899px) 90vw, 760px
     background: #f3f7fc;
     box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.35);
   }
+  .poster {
+    max-width: 660px;
+    overflow: hidden;
+    border-radius: 12px;
+  }
   .part {
     --in: clamp(0, (var(--p) - 0.2 - var(--k) * 0.05) * 3.6, 1);
     position: absolute;
@@ -293,6 +306,9 @@ const wide = { widths: [640, 1100, 1700], sizes: '(max-width: 899px) 90vw, 760px
     }
     .screen {
       max-width: min(660px, calc((100svh - 190px) * 1.21));
+    }
+    .poster {
+      max-width: min(660px, calc((100svh - 190px) * 1.27));
     }
   }
 </style>

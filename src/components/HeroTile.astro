@@ -9,7 +9,7 @@ interface Props {
 const { project } = Astro.props;
 const href = `${import.meta.env.BASE_URL}work/${project.slug}/`;
 
-const names: Record<string, string> = { 'png-report': 'Crime report' };
+const names: Record<string, string> = { 'png-report': 'Crime report', 'language-exchange': 'Language Exchange' };
 ---
 
 <a class="tile" href={href} data-case>
@@ -41,6 +41,18 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
           <span class="figure display"><span>€<span data-count="18400">18,400</span></span></span>
           <span class="bar parts"><i style="left:0;width:75%" /></span>
           <span class="text"><b>64 days overdue.</b> Promised to pay by 11 December.</span>
+        </span>
+      )
+    }
+    {
+      project.slug === 'language-exchange' && (
+        <span class="card" style="--accent:#1e5c44">
+          <span class="top"><span>Hola, hello, olá, ciao</span></span>
+          <svg class="logo" viewBox="0 0 760 403">
+            <path class="smile" d="M 57.0 5.0 C 155.2 61.7 266.6 91.6 380.0 91.6 C 493.3 91.6 604.7 61.7 703.0 5.0 C 709.8 1.1 717.8 -0.5 725.7 0.1 C 733.6 0.9 741.1 4.2 747.0 9.4 C 753.0 14.7 757.2 21.6 759.0 29.4 C 760.8 37.1 760.1 45.2 757.0 52.6 C 715.4 152.4 636.0 231.6 536.0 273.0 C 436.1 314.3 323.8 314.3 223.9 273.0 C 123.9 231.6 44.5 152.4 2.9 52.6 C -0.1 45.2 -0.8 37.1 0.9 29.4 C 2.7 21.6 6.9 14.7 12.9 9.4 C 18.8 4.2 26.3 0.9 34.2 0.1 C 42.1 -0.5 50.1 1.1 57.0 5.0 Z" />
+            <path class="bubble" d="M 296.0 157.0 C 369.0 159.0 442.0 152.6 513.6 137.9 C 520.2 136.6 527.1 137.0 533.5 139.2 C 540.0 141.4 545.7 145.3 550.1 150.5 C 554.5 155.6 557.5 161.9 558.6 168.6 C 564.6 202.1 559.0 236.7 543.0 266.7 C 526.9 296.7 501.2 320.5 470.0 334.2 C 438.8 347.8 403.9 350.6 371.0 342.1 L 246.0 401.2 C 244.0 402.2 241.7 402.4 239.6 401.9 C 237.4 401.3 235.6 400.0 234.3 398.2 C 233.0 396.4 232.3 394.2 232.5 392.0 C 232.6 389.8 233.5 387.7 235.0 386.1 C 260.2 359.5 280.3 328.6 294.4 294.9 C 270.3 267.2 257.0 231.7 257.0 195.0 C 257.0 188.2 258.8 181.5 262.2 175.6 C 265.7 169.8 270.6 165.0 276.6 161.7 C 282.5 158.4 289.2 156.8 296.0 157.0 Z" />
+          </svg>
+          <span class="text">In Spanish, lengua means both tongue and language.</span>
         </span>
       )
     }
@@ -139,6 +151,20 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
   .bar.parts {
     mask: repeating-linear-gradient(90deg, #000 0 calc(25% - 3px), transparent calc(25% - 3px) 25%);
   }
+  /* As tall as the number and the bar in the other cards */
+  .logo {
+    display: block;
+    height: 70px;
+    margin-top: 8px;
+  }
+  .smile,
+  .bubble {
+    fill: #0b0b0c;
+    transition: fill 0.3s ease;
+  }
+  .bubble {
+    fill: #c4c4ca;
+  }
   .text {
     display: block;
     min-height: 2.9em;
@@ -157,6 +183,14 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
     .tile:hover .bar .second {
       background: #eab308;
     }
+    .tile:hover .smile,
+    .tile:focus-visible .smile {
+      fill: var(--accent);
+    }
+    .tile:hover .bubble,
+    .tile:focus-visible .bubble {
+      fill: #f5b5a8;
+    }
     .tile:hover .card {
       transform: translateY(-6px);
     }
@@ -164,7 +198,7 @@ const names: Record<string, string> = { 'png-report': 'Crime report' };
       transform: translateX(4px);
     }
   }
-  @media (max-width: 899px) {
+  @media (max-width: 1279px) {
     .tile {
       flex: 0 0 min(78vw, 340px);
       scroll-snap-align: center;
