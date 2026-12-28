@@ -1,8 +1,13 @@
 ---
 // Montevideo Language Exchange, a branding case. The page is the case screens in order, edge to edge.
+// Three screens are built in HTML because they react: Greetings, LogoSum and LogoGrid.
 // Screens with small text have a phone version in assets/language-exchange/phone: the same pieces, cropped and stacked.
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import '@fontsource-variable/geologica/wght.css';
+import Greetings from '../../components/exchange/Greetings.astro';
+import LogoSum from '../../components/exchange/LogoSum.astro';
+import LogoGrid from '../../components/exchange/LogoGrid.astro';
 import Base from '../../layouts/Base.astro';
 import { profile } from '../../data/profile';
 
@@ -10,13 +15,16 @@ const base = import.meta.env.BASE_URL;
 const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/language-exchange/**/*.jpg', { eager: true });
 const file = (name: string) => files[`../../assets/language-exchange/${name}.jpg`]?.default;
 
-const list: [string, string][] = [
+const live = { greetings: Greetings, sum: LogoSum, grid: LogoGrid };
+
+// [file name, description] or the name of a live screen
+const list: ([string, string] | keyof typeof live)[] = [
   ['01-cover', 'A laughing woman in a green top with the embroidered logo, next to the name Montevideo Language Exchange'],
   ['02-collage', 'Palms on the Rambla, plane tree leaves, a poster with the logo and cards: Bad accents welcome, ¿Cómo se dice?, Hola, Hello, Olá, Ciao, Salut, Hallo'],
-  ['03-greetings', 'Six linked circles: hola, hello, olá, ciao, salut, hallo'],
+  'greetings',
   ['04-rambla', 'The logo in the evening sky above the Rambla in Montevideo'],
-  ['05-idea', 'A smile plus a speech bubble equals the logo. In Spanish, lengua means both tongue and language'],
-  ['06-logo-grid', 'The circles and lines the logo is built on'],
+  'sum',
+  'grid',
   ['07-colours', 'Colours: Sunset pink #F5B5A8, Plane tree green #1E5C44, Paper cream #FDFCF3'],
   ['08-stickers', 'Stickers: Bad accents welcome, Ciao, ¿Cómo se dice?, One more coffee, one more language'],
   ['09-typeface', 'The typeface Geologica, Latin and Cyrillic in one voice, with letters from different languages'],
@@ -35,7 +43,9 @@ const make = (src: ImageMetadata, widths: number[]) =>
   getImage({ src, widths: [...widths.filter((w) => w < src.width), src.width], sizes: '100vw', format: 'webp', quality: 86 });
 
 const screens = await Promise.all(
-  list.map(async ([name, alt]) => {
+  list.map(async (item) => {
+    if (typeof item === 'string') return { Live: live[item] };
+    const [name, alt] = item;
     const src = file(name);
     if (!src) throw new Error(`Missing image: ${name}.jpg`);
     const phone = file(`phone/${name}`);
@@ -54,7 +64,7 @@ const screens = await Promise.all(
     <p>Self-initiated concept for a real community</p>
   </div>
   {
-    screens.map((s, i) => (
+    screens.map((s, i) => 'Live' in s ? <s.Live /> : (
       <picture class:list={{ hero: i === 0 }}>
         {s.small && (
           <source media="(max-width: 699px)" type="image/webp" srcset={s.small.srcSet.attribute} sizes="100vw" width={s.phone!.width} height={s.phone!.height} />
@@ -89,6 +99,13 @@ const screens = await Promise.all(
     /* The screens keep a margin of 120 px at a width of 1920. */
     --gutter: max(20px, 6.25vw);
     color-scheme: light;
+    --pink: #f5b5a8;
+    --green: #1e5c44;
+    --cream: #fdfcf3;
+    --brand-font: 'Geologica Variable', var(--font-sans);
+  }
+  .theme-exchange main {
+    overflow-x: clip;
   }
 </style>
 

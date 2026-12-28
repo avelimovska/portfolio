@@ -1,0 +1,133 @@
+---
+// Pick a greeting and the club's question appears in that language. Radio buttons and CSS only, no script.
+const languages = [
+  ['es', 'hola', '¿Cómo se dice?'],
+  ['en', 'hello', 'How do you say it?'],
+  ['pt', 'olá', 'Como se diz?'],
+  ['it', 'ciao', 'Come si dice?'],
+  ['fr', 'salut', 'Comment dit-on ?'],
+  ['de', 'hallo', 'Wie sagt man?'],
+];
+---
+
+<section class="screen" aria-label="Greetings">
+  <fieldset>
+    <legend>Language</legend>
+    {
+      languages.map(([lang, hi, phrase], i) => (
+        <>
+          <input type="radio" name="greeting" id={`hi-${lang}`} checked={i === 0} />
+          <label for={`hi-${lang}`} lang={lang} style={`--i:${i}`}>{hi}</label>
+          <p lang={lang}>{phrase}</p>
+        </>
+      ))
+    }
+  </fieldset>
+</section>
+
+<style>
+  .screen {
+    container-type: inline-size;
+    background: var(--pink);
+    color: var(--green);
+    font-family: var(--brand-font);
+  }
+  fieldset {
+    /* 1 unit is 1 px of the 1920 px wide layout */
+    --u: calc(100cqw / 1920);
+    display: grid;
+    grid-template-columns: repeat(6, calc(268 * var(--u)));
+    grid-template-rows: calc(340 * var(--u)) auto;
+    row-gap: calc(80 * var(--u));
+    min-width: 0;
+    margin: 0;
+    padding: calc(120 * var(--u));
+    border: 0;
+  }
+  legend,
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  label {
+    grid-row: 1;
+    grid-column: calc(var(--i) + 1);
+    display: grid;
+    place-items: center;
+    width: calc(340 * var(--u));
+    aspect-ratio: 1;
+    border: max(1.5px, calc(3 * var(--u))) solid;
+    border-radius: 50%;
+    font-size: calc(44 * var(--u));
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  input:checked + label {
+    z-index: 1;
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--cream);
+  }
+  @media (hover: hover) {
+    input:not(:checked) + label:hover {
+      background: rgb(30 92 68 / 0.14);
+    }
+  }
+  input:focus-visible + label {
+    z-index: 2;
+    outline: 3px solid var(--green);
+    outline-offset: 4px;
+  }
+  /* All phrases share one place, so the screen keeps its height. */
+  p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: calc(1680 * var(--u));
+    text-align: center;
+    font-size: calc(72 * var(--u));
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  input:checked + label + p {
+    visibility: visible;
+  }
+  @media (max-width: 699px) {
+    fieldset {
+      --u: calc(100cqw / 960);
+      grid-template-columns: repeat(3, calc(268 * var(--u)));
+      grid-template-rows: auto auto auto;
+      row-gap: calc(60 * var(--u));
+      padding: calc(80 * var(--u)) calc(42 * var(--u));
+      padding-right: 0;
+    }
+    label {
+      grid-row: calc(1 + round(down, var(--i) / 3, 1));
+      grid-column: calc(1 + mod(var(--i), 3));
+    }
+    p {
+      grid-row: 3;
+      width: calc(876 * var(--u));
+      font-size: calc(68 * var(--u));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    input:checked + label + p {
+      animation: say 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    @keyframes say {
+      from {
+        opacity: 0;
+        transform: translateY(0.3em);
+      }
+    }
+  }
+</style>

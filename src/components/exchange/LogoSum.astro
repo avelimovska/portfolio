@@ -1,0 +1,255 @@
+---
+// A smile + a speech bubble = the logo. The smile lifts off the photo, the bubble leaves its tile, and they meet
+// in the logo. Plays once when the logo comes into view; a press on the logo plays it again.
+// Without the script, or with reduced motion, the finished sum is shown.
+import { Image } from 'astro:assets';
+import photo from '../../assets/language-exchange/smile.jpg';
+import { viewBox, smile, bubble } from '../../data/exchangeLogo';
+---
+
+<section class="screen" aria-label="The idea of the logo">
+  <div class="sum" data-sum>
+    <figure class="a">
+      <div class="tile" data-photo><Image src={photo} alt="A laughing mouth" /></div>
+      <figcaption>A smile</figcaption>
+    </figure>
+    <span class="sign plus" aria-label="plus" role="img"></span>
+    <figure class="b">
+      <div class="tile green">
+        <svg data-bubble class="bubble" viewBox="232.5 137 328.5 265.2" aria-hidden="true"><path d={bubble} fill="var(--pink)" /></svg>
+      </div>
+      <figcaption>A speech bubble</figcaption>
+    </figure>
+    <span class="sign equals" aria-label="equals" role="img"></span>
+    <figure class="c">
+      <button class="tile pink" type="button" aria-label="The logo, play again" data-play>
+        <svg data-logo class="logo" viewBox={viewBox} aria-hidden="true">
+          <path data-smile d={smile} fill="var(--green)" />
+          <path data-tongue d={bubble} fill="var(--cream)" />
+        </svg>
+        <svg class="again" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M19 12a7 7 0 1 1-2.2-5.1M17.5 3v4.4h-4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <figcaption>The logo</figcaption>
+    </figure>
+    <p>In Spanish, lengua means both tongue and language</p>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-sum]');
+  if (root && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const button = q<HTMLButtonElement>('[data-play]');
+    const logo = q<SVGElement>('[data-logo]');
+    const smile = q<SVGPathElement>('[data-smile]');
+    const tongue = q<SVGPathElement>('[data-tongue]');
+    let running: Animation[] = [];
+
+    const play = () => {
+      running.forEach((a) => a.cancel());
+      const to = logo.getBoundingClientRect();
+      const k = 760 / to.width; // screen pixels to logo units
+      const at = (x: number, y: number) => [(x - to.left) * k, (y - to.top) * k];
+
+      // The two ends of the smile sit on the corners of the mouth in the photo.
+      const photo = q('[data-photo]').getBoundingClientRect();
+      const [lx, ly] = at(photo.left + photo.width * 0.285, photo.top + photo.height * 0.505);
+      const [rx, ry] = at(photo.left + photo.width * 0.7, photo.top + photo.height * 0.395);
+      const turn = Math.atan2(ry - ly, rx - lx);
+      const s = Math.hypot(rx - lx, ry - ly) / 684;
+      const cos = Math.cos(turn) * s * 38;
+      const sin = Math.sin(turn) * s * 38;
+      const mouth = `translate(${lx - cos + sin}px, ${ly - sin - cos}px) rotate(${turn}rad) scale(${s})`;
+
+      const from = q('[data-bubble]').getBoundingClientRect();
+      const b = (from.width * k) / 328.5;
+      const [bx, by] = at(from.left, from.top);
+      const tile = `translate(${bx - b * 232.5}px, ${by - b * 137}px) rotate(0rad) scale(${b})`;
+
+      const home = 'translate(0px, 0px) rotate(0rad) scale(1)';
+      const ease = 'cubic-bezier(0.6, 0, 0.2, 1)';
+      const timing = { duration: 2600, fill: 'backwards' as const };
+      running = [
+        smile.animate(
+          [
+            { transform: mouth, opacity: 0, strokeWidth: '44px' },
+            { transform: mouth, opacity: 1, strokeWidth: '44px', offset: 0.14 },
+            { transform: mouth, opacity: 1, strokeWidth: '44px', offset: 0.34, easing: ease },
+            { transform: home, opacity: 1, strokeWidth: '0px', offset: 0.66 },
+            { transform: home, opacity: 1, strokeWidth: '0px' },
+          ],
+          timing
+        ),
+        tongue.animate(
+          [
+            { transform: tile, fill: '#f5b5a8' },
+            { transform: tile, fill: '#f5b5a8', offset: 0.56, easing: ease },
+            { transform: home, fill: '#fdfcf3', offset: 0.92 },
+            { transform: home, fill: '#fdfcf3' },
+          ],
+          timing
+        ),
+      ];
+      root.classList.remove('waiting');
+    };
+
+    root.classList.add('waiting');
+    new IntersectionObserver(
+      (entries, io) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        play();
+      },
+      { threshold: 0.6 }
+    ).observe(button);
+    button.addEventListener('click', play);
+    button.classList.add('can-play');
+  }
+</script>
+
+<style>
+  .screen {
+    container-type: inline-size;
+    background: var(--cream);
+    color: var(--green);
+    font-family: var(--brand-font);
+  }
+  .sum {
+    /* 1 unit is 1 px of the 1920 px wide layout */
+    --u: calc(100cqw / 1920);
+    --size: 440;
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr auto;
+    justify-items: center;
+    padding: calc(160 * var(--u)) calc(120 * var(--u));
+  }
+  figure {
+    margin: 0;
+    text-align: center;
+  }
+  .c {
+    position: relative;
+    z-index: 1;
+  }
+  .tile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(var(--size) * var(--u));
+    height: calc(var(--size) * var(--u));
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--size) * 0.085 * var(--u));
+    color: inherit;
+  }
+  .tile :global(img) {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .green {
+    background: var(--green);
+  }
+  .pink {
+    background: var(--pink);
+  }
+  .can-play {
+    cursor: pointer;
+  }
+  .bubble {
+    width: 52%;
+  }
+  .logo {
+    width: 67%;
+    overflow: visible;
+  }
+  /* While it flies, the smile has the cream edge of the stickers, so it reads on the green tile too. */
+  .logo path {
+    stroke: var(--cream);
+    stroke-width: 0;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+  .waiting .logo {
+    visibility: hidden;
+  }
+  .again {
+    display: none;
+  }
+  .can-play .again {
+    position: absolute;
+    right: 5%;
+    bottom: 5%;
+    display: block;
+    width: clamp(20px, calc(32 * var(--u)), 32px);
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @media (hover: hover) {
+    .can-play:hover .again {
+      transform: rotate(90deg);
+    }
+  }
+  button:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: 4px;
+  }
+  figcaption {
+    margin-top: calc(36 * var(--u));
+    font-size: calc(28 * var(--u));
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .sign {
+    align-self: start;
+    width: calc(40 * var(--u));
+    height: calc(40 * var(--u));
+    margin-top: calc((var(--size) / 2 - 20) * var(--u));
+    --bar: linear-gradient(currentColor, currentColor);
+  }
+  .plus {
+    background: var(--bar) center / 100% 16% no-repeat, var(--bar) center / 16% 100% no-repeat;
+  }
+  .equals {
+    background: var(--bar) 0 26% / 100% 16% no-repeat, var(--bar) 0 74% / 100% 16% no-repeat;
+  }
+  p {
+    grid-column: 1 / -1;
+    margin-top: calc(100 * var(--u));
+    font-size: calc(44 * var(--u));
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-wrap: balance;
+  }
+  /* Phone: the two parts side by side, the logo below them, all on one screen */
+  @media (max-width: 699px) {
+    .sum {
+      --u: calc(100cqw / 800);
+      --size: 310;
+      grid-template-columns: auto 1fr auto;
+      padding: calc(100 * var(--u)) calc(40 * var(--u));
+    }
+    .equals,
+    .c {
+      grid-column: 1 / -1;
+    }
+    .equals {
+      margin-block: calc(48 * var(--u));
+    }
+    .c {
+      --size: 440;
+    }
+    .a figcaption,
+    .b figcaption,
+    .c figcaption {
+      margin-top: calc(24 * var(--u));
+      font-size: calc(30 * var(--u));
+    }
+    p {
+      margin-top: calc(72 * var(--u));
+    }
+  }
+</style>
